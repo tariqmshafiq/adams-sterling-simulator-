@@ -2,7 +2,7 @@
 
 An unofficial open-world fan game set at the ADAMS Center, 46903 Sugarland Rd, Sterling, Virginia. You play a teen on a Friday in December. There are no missions: wander three floors of the masjid, the parking lots, the pavilion, the playground and the woods down to the creek.
 
-**Play:** https://tariqmshafiq.github.io/adams-sterling-simulator-/ (once GitHub Pages is on), or open `index.html` from a local web server.
+**Play:** https://tariqmshafiq.github.io/adams-sterling-simulator/ (once GitHub Pages is on), or open `index.html` from a local web server.
 
 Controls: WASD to move, drag to look, Shift to run, E for actions, F for the bike, M for the map. On a phone, the left thumb moves and the right thumb looks.
 
