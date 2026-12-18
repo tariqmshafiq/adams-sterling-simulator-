@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ADAMS Sterling: Open World</title>
+<meta name="claude:search" content="An open-world 3D browser game of a three-level mosque campus in Sterling, Virginia, explored as a Muslim teenager on a Friday. Walk the lower school level, the main level with the gym, prayer hall and cafe, and the upper level with the daily prayer room and library by real stairs; talk to animated people, pray with the congregation, and drive past parked cars in the lots. Styled like a classic third-person open-world game with radar and pause map, no violence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--y:#f5c518;--g:#5fbf5f;--b:#4aa3ff;--p:#e85bd8;--ink:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#111;color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.o{text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 3px 4px rgba(0,0,0,.6)}
+.big{font-family:Anton,Impact,sans-serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#radarW{position:fixed;left:18px;bottom:18px;width:178px;height:178px;border-radius:50%;border:4px solid #111;box-shadow:0 0 0 2px #444,0 6px 16px rgba(0,0,0,.5);overflow:hidden;background:#5d6b45}
+#radar{width:100%;height:100%;display:block}
+#floorTag{position:fixed;left:18px;bottom:202px;width:178px;text-align:center;font-weight:800;font-size:13px}
+#hudR{position:fixed;top:14px;right:18px;text-align:right;pointer-events:none}
+#time{font-size:40px;line-height:1}
+#next{font-size:14px;font-weight:800;color:#bfe8c8}
+#money{font-size:32px;line-height:1.1;color:#6fd36f}
+#status{font-size:13px;font-weight:800;margin-top:2px}
+#stars{font-size:26px;letter-spacing:2px;line-height:1.1;color:#555}
+#stars b{color:#fff;font-weight:400}
+#stars small{display:block;font-size:12px;font-weight:800;color:#ffb3b3}
+#help{position:fixed;left:18px;top:18px;max-width:340px;background:rgba(0,0,0,.78);border-radius:6px;padding:10px 14px;font-size:15px;font-weight:700;display:none}
+#help.on{display:block}
+#help kbd{background:#fff;color:#000;border-radius:4px;padding:0 6px;font:800 13px Archivo,sans-serif}
+#zone{position:fixed;right:22px;bottom:48px;font-size:34px;color:#fff;opacity:0;transition:opacity .6s;text-align:right;pointer-events:none;font-style:italic}
+#zone.on{opacity:1}
+#subs{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);width:min(92vw,760px);text-align:center;font-size:21px;font-weight:700;line-height:1.3}
+#subs .w{color:var(--y)}
+#banner{position:fixed;left:0;right:0;top:28%;text-align:center;pointer-events:none;opacity:0;transition:opacity .5s}
+#banner.on{opacity:1}
+#banner .t{font-size:clamp(40px,8vw,78px);color:var(--y);line-height:1}
+#banner .s{font-size:clamp(18px,3.6vw,28px);margin-top:6px}
+.lb{position:fixed;left:0;right:0;height:0;background:#000;transition:height .5s;pointer-events:none}
+#lbT{top:0}#lbB{bottom:0}
+body.cut .lb{height:9vh}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
+#fade.on{opacity:1}
+#flash{position:fixed;inset:0;background:rgba(220,40,40,.32);opacity:0;pointer-events:none;transition:opacity .3s}
+#flash.on{opacity:1}
+#mapHint{position:fixed;right:18px;bottom:16px;font-size:13px;font-weight:800;opacity:.85}
+#mapHint kbd{background:#fff;color:#000;border-radius:4px;padding:0 6px}
+#ctrl{display:none}
+#pad{position:fixed;left:0;bottom:0;width:45%;height:55%}
+#knob{position:fixed;width:120px;height:120px;border-radius:50%;border:3px solid rgba(255,255,255,.55);display:none;pointer-events:none}
+#knob i{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:rgba(245,197,24,.9)}
+.tb{position:fixed;border:3px solid #000;border-radius:50%;background:rgba(20,20,20,.75);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;padding:4px}
+#bAct{right:22px;bottom:96px;width:80px;height:80px;background:rgba(245,197,24,.92);color:#000;font-size:13px}
+#bRun{right:112px;bottom:30px;width:66px;height:66px}
+#bBike{right:22px;bottom:16px;width:62px;height:62px}
+#bMap{right:18px;top:190px;width:58px;height:58px;border-radius:12px}
+body.touch #ctrl{display:block}
+body.touch #mapHint{display:none}
+body.touch #radarW{left:10px;top:10px;bottom:auto;width:118px;height:118px}
+body.touch #floorTag{left:10px;top:132px;bottom:auto;width:118px;font-size:11px}
+body.touch #help{left:138px;top:10px;max-width:calc(100vw - 290px);font-size:13px;padding:8px 10px}
+body.touch #time{font-size:28px}body.touch #money{font-size:22px}body.touch #stars{font-size:20px}body.touch #next{font-size:12px}
+body.touch #zone{bottom:auto;top:250px;font-size:22px}
+body.touch #subs{bottom:auto;top:50%;font-size:16px}
+#menu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);background:rgba(10,10,10,.94);border:3px solid var(--y);border-radius:10px;padding:14px;display:none}
+#menu.on{display:block}
+#menu h3{margin:0 0 4px;color:var(--y);font-size:30px;font-weight:400}
+#menu p{margin:0 0 10px;font-size:14px;color:#ccc}
+#menu button{display:flex;justify-content:space-between;width:100%;background:#1f1f1f;border:2px solid #333;border-radius:6px;padding:8px 12px;margin-bottom:6px;min-height:44px;font-weight:700;text-align:left}
+#menu button:hover,#menu button:focus-visible{border-color:var(--y)}
+</style>
+<canvas id="c"></canvas>
+<div id="radarW"><canvas id="radar" width="200" height="200"></canvas></div>
+<div id="floorTag" class="o">Outside</div>
+<div id="hudR">
+  <div id="time" class="big o">12:10</div>
+  <div id="next" class="o"></div>
+  <div id="money" class="big o">$15</div>
+  <div id="status" class="o"></div>
+  <div id="stars" class="o"></div>
+</div>
+<div id="help"></div>
+<div id="zone" class="big o"></div>
+<div id="subs" class="o"></div>
+<div id="banner"><div class="t big o"></div><div class="s big o"></div></div>
+<div class="lb" id="lbT"></div><div class="lb" id="lbB"></div>
+<div id="flash"></div>
+<div id="menu"></div>
+<div id="mapHint" class="o"><kbd>M</kbd> Map &nbsp; <kbd>E</kbd> Action &nbsp; <kbd>F</kbd> Bike &nbsp; <kbd>Shift</kbd> Run</div>
+<div id="ctrl">
+  <div id="pad"></div><div id="knob"><i></i></div>
+  <button class="tb" id="bAct">Action</button>
+  <button class="tb" id="bRun">Run</button>
+  <button class="tb" id="bBike">Bike</button>
+  <button class="tb" id="bMap">Map</button>
+</div>
+
+<style>
+#pause{position:fixed;inset:0;background:rgba(8,10,12,.95);display:none;flex-direction:column}
+#pause.on{display:flex}
+#ptop{display:flex;gap:6px;align-items:center;padding:10px 12px;flex-wrap:wrap;border-bottom:2px solid #333}
+#ptop h2{margin:0 12px 0 4px;font-size:28px;color:var(--y);font-weight:400}
+.tab{background:#222;border:2px solid #444;border-radius:6px;padding:6px 14px;min-height:44px;font-weight:800}
+.tab.on{background:var(--y);color:#000;border-color:var(--y)}
+#resume{margin-left:auto;background:#fff;color:#000;border:0;border-radius:6px;padding:6px 18px;min-height:44px;font-weight:800}
+#pbody{flex:1;display:flex;min-height:0}
+#mapPane{flex:1;display:flex;min-height:0}
+#mapBox{flex:1;position:relative;min-height:0}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#zoomBtns{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+#zoomBtns button{width:44px;height:44px;border-radius:6px;border:2px solid #444;background:#222;font-size:22px;font-weight:800}
+#floors{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
+#mapTip{position:absolute;left:10px;bottom:10px;font-size:13px;font-weight:700;background:rgba(0,0,0,.7);padding:4px 10px;border-radius:6px;max-width:calc(100% - 20px)}
+#legend{width:290px;overflow:auto;border-left:2px solid #333;padding:10px}
+#legend h3{margin:8px 0 6px;font-size:14px;color:#aaa;font-weight:800}
+#legend button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:6px 8px;min-height:40px;font-weight:700}
+#legend button:hover,#legend button:focus-visible{background:#2a2a2a}
+#legend small{opacity:.6;font-weight:600}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid #000}
+#guidePane{flex:1;overflow:auto;padding:14px 18px;display:none}
+#guidePane h3{color:var(--y);font-weight:400;font-size:24px;margin:10px 0 6px}
+.mi{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:#1b1b1b;border-radius:6px;margin-bottom:6px;font-weight:700;width:100%;border:0;text-align:left;min-height:44px}
+.mi b{color:#9a9a9a;font-weight:700}.mi.now b{color:var(--y)}
+.note{font-size:13px;color:#aaa;max-width:680px}
+@media(max-width:760px){#mapPane{flex-direction:column}#legend{width:auto;max-height:30vh;border-left:0;border-top:2px solid #333}}
+</style>
+<div id="pause">
+  <div id="ptop">
+    <h2 class="big">Paused</h2>
+    <button class="tab on" data-p="map">Map</button>
+    <button class="tab" data-p="guide">About</button>
+    <button id="resume">Resume</button>
+  </div>
+  <div id="pbody">
+    <div id="mapPane">
+      <div id="mapBox">
+        <canvas id="map"></canvas>
+        <div id="floors"></div>
+        <div id="zoomBtns"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zme" aria-label="Center on me">&#9678;</button></div>
+        <div id="mapTip">Drag to pan. Tap a spot or a place to set a waypoint. North is up; the picture is an overhead render of the grounds as the county maps them.</div>
+      </div>
+      <div id="legend"></div>
+    </div>
+    <div id="guidePane"></div>
+  </div>
+</div>
+
+<style>
+.scr{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,rgba(40,30,10,.55),rgba(0,0,0,.92))}
+.scr.off{display:none}
+.card{max-width:640px;width:100%;text-align:center}
+.card h1{font-size:clamp(50px,13vw,100px);line-height:.95;margin:0;color:var(--y);font-weight:400}
+.card h1 span{display:block;color:#fff;font-size:.4em;margin-top:6px}
+.card p{margin:12px auto;max-width:520px;font-size:17px;font-weight:500}
+.go{background:var(--y);color:#000;border:3px solid #000;border-radius:8px;padding:10px 34px;font-size:24px;min-height:56px;margin:6px}
+.go.alt{background:#fff}
+.fine{font-size:13px!important;opacity:.75}
+.keys{font-size:14px!important;opacity:.9}
+</style>
+<div class="scr" id="start"><div class="card">
+  <h1 class="big o">ADAMS Sterling<span>A Friday at the masjid</span></h1>
+  <p>No missions, no checklist. A Friday in December at the ADAMS Center in Sterling, with the grounds laid out from county aerial mapping: the lots and their islands, the pavilion, the playground, the fence line and the woods running down to the creek. Three floors inside, deer and geese outside. Go wherever you want.</p>
+  <p id="load" class="keys">Loading people and cars&hellip;</p>
+  <p class="keys">WASD to move, drag the mouse to look, Shift to run, E for action, F for the bike, M for the map. On a phone: left thumb moves, right thumb looks.</p>
+  <button class="go big" id="play">Start the day</button><button class="go alt big" id="cont" hidden>Continue</button>
+  <p class="fine">Unofficial fan game. Not made by, affiliated with or endorsed by the ADAMS Center. Rooms follow the public ADAMS facility map; the grounds follow Loudoun County GIS mapping of the site. All characters are fictional. People: Quaternius (CC0). Cars: Kenney (CC0).</p>
+</div></div>
+<div id="fade"></div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
