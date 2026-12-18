@@ -67,6 +67,9 @@ COURT=sbox(-32,-16,-24.24,-2)
 RAMP=sbox(-38,-12,-32,-6)
 pad(PLAZA,0.0,6)
 pad(TERR,0.0,1.0)
+# a level apron all round the masjid so the main floor sits at grade, not in a hollow
+APRON=FPc.buffer(4.5).difference(COURT.buffer(2.5)).difference(RAMP.buffer(2.5)).difference(sbox(-19,-33,7,-29.4))
+pad(APRON,0.0,7)
 # creek channel
 for k,ls in creeks.items():
   d=dfield(ls);w=1.7 if k=='main' else 1.0;r=5.0 if k=='main' else 3.2
@@ -76,7 +79,7 @@ H=gaussian_filter(H,0.6)
 pad(TERR,0.0,0.01)
 # the sunken school court and its ramp are cut out of the terrain mesh in the game and built as geometry
 inside=np.vectorize(lambda x,z: FPc.contains(Point(x,z)))(GX,GZ)
-H=np.where(inside,-LV-0.5,H)
+H=np.where(inside,-0.2,H)
 def hat(x,z):
   fx=(x-X0)/STEP;fz=(z-Z0)/STEP;ix=int(fx);iz=int(fz);tx=fx-ix;tz=fz-iz
   return (H[iz,ix]*(1-tx)+H[iz,ix+1]*tx)*(1-tz)+(H[iz+1,ix]*(1-tx)+H[iz+1,ix+1]*tx)*tz

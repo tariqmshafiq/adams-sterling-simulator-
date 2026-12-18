@@ -20,6 +20,10 @@ function buildCars(){
   if(ASSET.cars.length){const L=CARS_OK(),n=L.length,per=L.map(()=>[]);parked.forEach((p,i)=>{p.c=paint(r);per[(i*7+3)%n].push(p)});
     // far chunks swap to a 24-triangle stand-in in the same paint colour
     const lowG=mergeGeos([colorize(new T.BoxGeometry(1.85,.78,4.4).translate(0,.62,0),'#ffffff'),colorize(new T.BoxGeometry(1.6,.58,2.3).translate(0,1.28,-.25),'#2a2e33')]),lowM=new T.MeshLambertMaterial({vertexColors:true});
+    // soft contact shadows under every parked car, so they sit on the asphalt
+    {const sc=document.createElement('canvas');sc.width=64;sc.height=128;const g=sc.getContext('2d');const gr=g.createRadialGradient(32,64,8,32,64,60);gr.addColorStop(0,'rgba(0,0,0,.62)');gr.addColorStop(.6,'rgba(0,0,0,.35)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.save();g.scale(1,2);g.beginPath();g.arc(32,32,31,0,7);g.restore();g.fill();
+      const sg=new T.PlaneGeometry(2.5,5.2);sg.rotateX(-Math.PI/2);const sm=new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+      chunked(sg,sm,parked,(q,p)=>{q.position.set(p.x,terr(p.x,p.z)+.035,p.z);q.rotation.set(0,p.a,0)},40)}
     per.forEach((list,k)=>{const c=L[k];chunked(c.geo,c.neutral||c.mat,list,(q,p,i,im)=>{put(q,p);if(c.neutral)im.setColorAt(i,col.set(p.c))},40,{castShadow:true,receiveShadow:true,lod:{geo:lowG,mat:lowM,dist:62}})})}
   else{const gB=new T.BoxGeometry(1.8,1.3,4.2);gB.translate(0,.85,0);chunked(gB,new T.MeshLambertMaterial(),parked,(q,p,i,im)=>{put(q,p);im.setColorAt(i,col.set(CARCOL[i%CARCOL.length]))},55)}
   for(const p of parked)obs(p.x,p.z,p.a,2.25,.95);

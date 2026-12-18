@@ -55,7 +55,7 @@ function buildGround(){
   const pa=geo.attributes.position;for(let i=0;i<pa.count;i++){pa.setY(i,HGH[i])}geo.computeVertexNormals();
   // cut the sunken school court and its ramp out of the terrain; they are built as walls and slabs
   {const ix=geo.index.array,keep=[];const pp=geo.attributes.position;for(let i=0;i<ix.length;i+=3){let cx=0,cz=0;for(let k=0;k<3;k++){cx+=pp.getX(ix[i+k]);cz+=pp.getZ(ix[i+k])}cx/=3;cz/=3;
-    if((cx>-32&&cx<-24&&cz>-16&&cz<-2)||(cx>-38&&cx<-32&&cz>-12&&cz<-6))continue;keep.push(ix[i],ix[i+1],ix[i+2])}geo.setIndex(keep)}
+    if((cx>-32&&cx<-24&&cz>-16&&cz<-2)||(cx>-38&&cx<-32&&cz>-12&&cz<-6))continue;let nin=0;for(let k=0;k<3;k++)if(inFP(pp.getX(ix[i+k]),pp.getZ(ix[i+k])))nin++;if(nin==3)continue;keep.push(ix[i],ix[i+1],ix[i+2])}geo.setIndex(keep)}
   const gt=ctex(paintGround());gt.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
   const site=new T.Mesh(geo,detailMat(gt,new T.Vector2(WW/2.2,WH/2.2)));site.receiveShadow=true;world.add(site);
   // surrounding land: a ring that starts exactly on the playable edge and fades outward, coloured from the edge of the painted ground

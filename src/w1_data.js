@@ -17,6 +17,8 @@ let PAVY=0;
 function th(x,z){if(inFP(x,z))return -LV-.4;
   const [l,w]=obbL(PAV,x,z);if(Math.abs(l)<PAV.l/2&&Math.abs(w)<PAV.w/2)return PAVY;
   if(x>-32&&x<-24.24&&z>-16&&z<-2)return -LV;
+  // accessible ramp beside the terrace: level landing at the top, 1:20 down to the back lot
+  if(x>-8.25&&x<9.2&&z>-31.72&&z<-29.5){if(x<=-4)return 0;const lo=terr(9.3,-30.6);return lo*(x+4)/13.2}
   if(x>-38&&x<=-32&&z>-12&&z<-6){const t=(x+32)/-6;return -LV*(1-t)+terr(-38.05,z)*t}
   return terr(x,z)}
 function inPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if(((a[1]>z)!=(b[1]>z))&&(x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0]))c=!c}return c}

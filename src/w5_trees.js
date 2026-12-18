@@ -45,7 +45,7 @@ function everGeo(kind,seed){const r=seeded(seed),L=[];const col=new T.Color();
   const m=mergeGeos(L).toNonIndexed();const pa=m.attributes.position;const nz=(x,y,z)=>Math.sin(x*3.1+z*1.7)*Math.cos(y*2.3+x*.9)+Math.sin(z*2.7-y*1.3)*.5;
   for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);const rr=Math.hypot(x,z);if(rr<.3)continue;const k=1+nz(x,y,z)*.16;pa.setXYZ(i,x*k,y+nz(z,x,y)*.18,z*k)}m.computeVertexNormals();return m}
 function buildTrees(){
-  const byS=SPEC.map(()=>[]);for(const t of GEO.trees)byS[t[2]].push(t);
+  const byS=SPEC.map(()=>[]);for(const t of GEO.trees)if(!inFP(t[0],t[1]))byS[t[2]].push(t);
   const q=new T.Object3D(),barkM={bark:new T.MeshLambertMaterial({map:TX.bark,color:'#9a8a7a'}),barkSy:new T.MeshLambertMaterial({map:TX.barkSy})};
   byS.forEach((list,si)=>{if(!list.length)return;const sp=SPEC[si];const items=list.map(t=>({x:t[0],z:t[1],t}));
     const place=(q,it)=>{const t=it.t;q.position.set(t[0],terr(t[0],t[1]),t[1]);q.rotation.set(0,t[4],0);q.scale.setScalar(t[3])};
@@ -57,7 +57,7 @@ function buildTrees(){
     for(const t of list)solC('out',t[0],t[1],sp.r*t[3]+.12,sp.r*t[3]+.12)});
   // shrubs: boxwood, holly, mulched island hedges
   const shG=[(()=>{const g=new T.IcosahedronGeometry(.62,1);g.scale(1,.75,1);g.translate(0,.42,0);return colorize(g,'#2d4a2c')})(),(()=>{const g=new T.ConeGeometry(.65,1.5,8);g.translate(0,.75,0);return colorize(g.toNonIndexed(),'#22402a')})(),(()=>{const g=new T.IcosahedronGeometry(.5,1);g.scale(1.4,.6,1);g.translate(0,.3,0);return colorize(g,'#3d5a33')})()];
-  shG.forEach((g,k)=>{g.computeVertexNormals();const list=GEO.shrubs.filter(s=>s[2]==k);if(!list.length)return;const im=new T.InstancedMesh(g,new T.MeshLambertMaterial({vertexColors:true}),list.length);
+  shG.forEach((g,k)=>{g.computeVertexNormals();const list=GEO.shrubs.filter(s=>s[2]==k&&!inFP(s[0],s[1]));if(!list.length)return;const im=new T.InstancedMesh(g,new T.MeshLambertMaterial({vertexColors:true}),list.length);
     list.forEach((s,i)=>{q.position.set(s[0],terr(s[0],s[1]),s[1]);q.rotation.set(0,i,0);q.scale.setScalar(s[3]);q.updateMatrix();im.setMatrixAt(i,q.matrix)});im.castShadow=true;im.receiveShadow=true;world.add(im)});
   // distant tree line beyond the playable area, so the woods and neighbourhoods continue
   {const r=seeded(91),n=900,far=new T.InstancedMesh(new T.PlaneGeometry(10,16).translate(0,8,0),new T.MeshLambertMaterial({map:TX.farTree,transparent:true,depthWrite:false,alphaTest:.02,side:T.DoubleSide,color:'#bbb'}),n*2);

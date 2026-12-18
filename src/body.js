@@ -17,7 +17,9 @@ const gx=py=>(py-CY)*K, gz=px=>(CX-px)*K;
 const FP={x0:gx(140),x1:gx(922),z0:gz(974),z1:gz(234)};
 // The real building (county footprint) has two chamfered corners where the plan rectangle would run into the drive aisles.
 const CHU=[-.82307,.56795],CHW=-28.3,CHE=27.5,uCh=(x,z)=>x*CHU[0]+z*CHU[1];
-const inFP=(x,z)=>x>FP.x0&&x<FP.x1&&z>FP.z0&&z<FP.z1&&uCh(x,z)>CHW&&uCh(x,z)<CHE;
+// the old entrance wing on the front face counts as inside (main level only; the outer wall closes it off elsewhere)
+const inWing=(x,z)=>x>=24.2&&x<28.75&&z>.6&&z<14.3&&inPoly(x,z,GEO.bldx[0]);
+const inFP=(x,z)=>(x>FP.x0&&x<FP.x1&&z>FP.z0&&z<FP.z1&&uCh(x,z)>CHW&&uCh(x,z)<CHE)||inWing(x,z);
 // chamfer corner points: west chamfer between the +x and -z faces, east chamfer between the -x and +z faces
 const CHP={w:[[FP.x1,(CHW-FP.x1*CHU[0])/CHU[1]],[(CHW-FP.z0*CHU[1])/CHU[0],FP.z0]],e:[[FP.x0,(CHE-FP.x0*CHU[0])/CHU[1]],[(CHE-FP.z1*CHU[1])/CHU[0],FP.z1]]};
 const FPOLY=[[FP.x1,FP.z1],CHP.w[0],CHP.w[1],[FP.x0,FP.z0],CHP.e[0],CHP.e[1]];
@@ -40,16 +42,13 @@ const RP=[
  [0,'Qahwa Cafe',463,596,200,262,'cafe',[[530,262,90]]],
  [0,"Sisters' restroom & wudu",645,695,200,262,'wet',[[670,262,36,1]]],
  [0,'Engineering room',732,782,200,262,'store',[[757,262,30,1]]],
- [0,'Balcony area',258,374,283,767,'carpet',[[316,283,50],[316,767,50]]],
- [0,'Spare room A',385,538,281,440,'class',[[461,281,46],[461,440,40]]],
- [0,'Spare room B',385,538,440,600,'class',[[461,600,40]]],
- [0,'Spare room C',385,538,600,760,'class',[[461,760,46]]],
- [0,'Gym',549,782,281,735,'gym',[[665,281,80],[782,700,50],[600,735,60]]],
+ [0,'Main prayer hall',258,545,281,798,'carpet',[[300,281,50],[461,281,60],[520,798,70],[420,798,70],[545,500,70]]],
+ [0,'Gym',549,782,281,735,'gym',[[665,281,80],[782,700,50],[600,735,60],[549,500,70]]],
  [0,'Youth room',871,964,284,437,'lounge',[[871,360,40]]],
  [0,'Qurtuba room',871,964,446,546,'carpet2',[[871,496,40]]],
  [0,'Operations breakroom',871,964,556,618,'office',[[871,587,30,1]]],
  [0,'Security office',871,964,655,700,'office',[[871,680,34,1]]],
- [0,'Main prayer area',379,691,801,886,'carpet',[[535,801,70],[691,866,34]]],
+ [0,'Hall foyer',379,691,801,886,'tile',[[520,801,70],[420,801,70],[691,850,56],[448,886,44]]],
  [1,"Imam's office",234,330,200,262,'office',[[282,262,30]]],
  [1,'Board room',345,500,200,262,'office',[[420,262,40]]],
  [1,'Administration',505,610,200,262,'office',[[560,262,36]]],
@@ -87,9 +86,10 @@ const RP=[
 const ROOMS=RP.map(r=>{const s=SHIFT[r[0]];return {f:r[0],n:r[1],x0:gx(r[4]+s),x1:gx(r[5]+s),z0:gz(r[3]),z1:gz(r[2]),k:r[6],d:r[7].map(d=>({x:gx(d[1]+s),z:gz(d[0]),w:d[2]*K,lock:!!d[3]}))}});
 const RM=(n,f=0)=>{const r=ROOMS.find(q=>q.n==n&&q.f==f);return Object.assign({cx:(r.x0+r.x1)/2,cz:(r.z0+r.z1)/2,w:r.x1-r.x0,d:r.z1-r.z0},r)};
 const P=(px,py,f=0)=>[gx(py+SHIFT[f]),gz(px)];
-const EXTDOORS=[[...P(778,922),120*K,0,'Main entrance'],[...P(974,245),50*K,0,'Accessible entrance'],[...P(759,140),76*K,-1,'Entrance to school']];
+const FD=[17.7,-10.8];
+const EXTDOORS=[[...P(778,922),120*K,0,'Main entrance'],[...P(974,245),50*K,0,'Accessible entrance (ramp)'],[...P(759,140),76*K,-1,'Basement entrance (school)'],[28.68,9.7,50*K,0,'Old main entrance'],[FP.x1,9.7,50*K,0,'']];
 // open-to-below areas on the upper level: the gym (double height) and the atrium over the lobby and main prayer area
-const VOIDS=[{n:'Open to the gym below',x0:gx(281),x1:gx(735),z0:gz(782),z1:gz(538)},{n:'Atrium over the main prayer area',x0:gx(801),x1:FP.x1-.3,z0:gz(840),z1:gz(379)}];
+const VOIDS=[{n:'Open to the gym below',x0:gx(281),x1:gx(735),z0:gz(782),z1:gz(538)},{n:'Open to the lobby below',x0:gx(801),x1:FP.x1-.3,z0:gz(840),z1:gz(379)}];
 // stair cores: switchback stairs, two flights per level
 const CORES=[
  {n:'East stairs',ax:'x',a0:12.6,rl:3.6,ll:2.2,s1:[-22.6,-19.85],s2:[-19.65,-16.9],f0:-1,f1:1},
@@ -134,7 +134,7 @@ function label(text,bg='#111',fg='#fff',s=1){
   g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(0,0,w,64,14):g.rect(0,0,w,64);g.fill();
   g.fillStyle=fg;g.textBaseline='middle';g.fillText(text,20,34);
   const t=new T.CanvasTexture(c);
-  const sp=new T.Sprite(new T.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+  const sp=new T.Sprite(new T.SpriteMaterial({map:t,depthTest:true,transparent:true}));
   sp.scale.set(w/64*.9*s,.9*s,1);sp.renderOrder=20;return sp;
 }
 function decal(text,x,z,p,size=1.4,col='rgba(0,0,0,.26)',rot=0){
@@ -196,6 +196,7 @@ function setupProto(g,kind,name){
   proto.acc.kufi=frame('Head',new T.Vector3(hc.x,hc.y+proto.headR*.35,hc.z-.005),1);
   proto.acc.hijab=frame('Head',new T.Vector3(hc.x,hc.y,hc.z-.01),1);
   proto.acc.hips=frame('Hips',new T.Vector3(hips.x,0,hips.z),1);
+  {const sb=['Torso','Spine2','Spine1','Spine'].find(n=>B[n])||null;if(sb){const c=B[sb].getWorldPosition(new T.Vector3());proto.acc.back=frame(sb,new T.Vector3(c.x,c.y-.02,c.z-.17),1)}}
   proto.hipsY=hips.y;
   // prayer poses, aimed once on a spare copy
   for(const k in POSEDEF){const c=T.SkeletonUtils.clone(scene);const CB={};c.traverse(o=>{if(o.name)CB[o.name]=o});
@@ -204,11 +205,13 @@ function setupProto(g,kind,name){
     proto.pose[k]=rec}
   return proto}
 const ACCMAT={};const AM=c=>ACCMAT[c]||(ACCMAT[c]=new T.MeshLambertMaterial({color:c}));
-let kufiG,hijabG,drapeG,abayaG,thobeG;
+let kufiG,hijabG,drapeG,abayaG,thobeG,packG,strapG;
 function accGeos(){kufiG=new T.SphereGeometry(1,14,6,0,Math.PI*2,0,Math.PI/2);
   hijabG=new T.SphereGeometry(1,16,12,Math.PI*.62,Math.PI*1.76,0,Math.PI*.78);
   drapeG=new T.CylinderGeometry(.15,.27,.32,14,1,true);drapeG.translate(0,-.1,0);
-  abayaG=new T.CylinderGeometry(.2,.34,1.3,14);thobeG=new T.CylinderGeometry(.19,.3,1.2,14)}
+  abayaG=new T.CylinderGeometry(.2,.34,1.3,14);thobeG=new T.CylinderGeometry(.19,.3,1.2,14);
+  packG=mergeGeos([new T.BoxGeometry(.3,.4,.15).translate(0,0,-.01),new T.BoxGeometry(.24,.17,.07).translate(0,-.08,-.11),new T.CylinderGeometry(.075,.075,.3,10,1,false,0,Math.PI).rotateZ(Math.PI/2).translate(0,.2,-.01)]);
+  strapG=mergeGeos([new T.BoxGeometry(.045,.36,.03).translate(-.1,.0,.27),new T.BoxGeometry(.045,.36,.03).translate(.1,.0,.27)])}
 function attach(p,spec,geo,color,local){const bone=p.B[spec.bone];if(!bone)return;const m=new T.Mesh(geo,AM(color));m.matrixAutoUpdate=false;m.matrix.copy(spec.m).multiply(local||new T.Matrix4());bone.add(m);return m}
 const loader=()=>new T.GLTFLoader();
 function loadAssets(prog){
@@ -216,6 +219,8 @@ function loadAssets(prog){
   let done=0;const tick=()=>{done++;prog(done/files.length)};
   return Promise.all(files.map(f=>new Promise(res=>{try{loader().load(f.u,g=>{try{if(f.k=='car'){const c=setupCar(g);if(c)ASSET.cars.push(c)}else{const p=setupProto(g,f.k,f.n);if(p)(f.k=='man'?ASSET.men:ASSET.women).push(p)}}catch(e){console.warn(e)}tick();res()},undefined,()=>{tick();res()})}catch(e){tick();res()}})))
     .then(()=>{ASSET.ok=ASSET.men.length>0&&ASSET.women.length>0;if(ASSET.ok)accGeos()})}
+let _carEnv=null;function carEnv(){if(_carEnv)return _carEnv;const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#9cc0e0');gr.addColorStop(.48,'#eef3f6');gr.addColorStop(.52,'#55554a');gr.addColorStop(1,'#2a2a24');g.fillStyle=gr;g.fillRect(0,0,256,128);
+  g.fillStyle='rgba(40,44,40,.8)';for(let x=0;x<256;x+=2){const h=3+Math.abs(Math.sin(x*.09)*6+Math.sin(x*.31)*3);g.fillRect(x,64-h,2,h)}_carEnv=new T.CanvasTexture(c);_carEnv.mapping=T.EquirectangularReflectionMapping;return _carEnv}
 function setupCar(g){const geos=[];let mat=null;g.scene.updateMatrixWorld(true);
   g.scene.traverse(o=>{if(o.isMesh){const gg=o.geometry.clone();gg.applyMatrix4(o.matrixWorld);for(const k of Object.keys(gg.attributes))if(!['position','normal','uv'].includes(k))gg.deleteAttribute(k);if(!gg.index)gg.setIndex([...Array(gg.attributes.position.count).keys()]);geos.push(gg);if(!mat)mat=o.material}});
   if(!geos.length)return null;const geo=T.BufferGeometryUtils.mergeBufferGeometries(geos,false);if(!geo)return null;
@@ -225,7 +230,9 @@ function setupCar(g){const geos=[];let mat=null;g.scene.updateMatrixWorld(true);
   // a neutral copy of the colour atlas, so each car can be painted a real-world colour (white, black, grey, silver...)
   let neutral=null;try{const im=m.map&&m.map.image;if(im&&im.width){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height);
     for(let i=0;i<d.data.length;i+=4){const r=d.data[i],gg=d.data[i+1],b=d.data[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),sat=mx?(mx-mn)/mx:0;const l=.3*r+.59*gg+.11*b;const v=sat>.35&&mx>90?235:l;d.data[i]=d.data[i+1]=d.data[i+2]=v}
-    g.putImageData(d,0,0);const t=new T.CanvasTexture(c);t.flipY=m.map.flipY;t.magFilter=m.map.magFilter;t.minFilter=m.map.minFilter;t.encoding=T.LinearEncoding;neutral=new T.MeshLambertMaterial({map:t})}}catch(e){}
+    g.putImageData(d,0,0);const t=new T.CanvasTexture(c);t.flipY=m.map.flipY;t.magFilter=m.map.magFilter;t.minFilter=m.map.minFilter;t.encoding=T.LinearEncoding;
+    // glossy clear-coat look: Phong highlights plus a faint sky reflection
+    neutral=new T.MeshPhongMaterial({map:t,specular:'#6d6d6d',shininess:90,envMap:carEnv(),reflectivity:.16,combine:T.MixOperation})}}catch(e){}
   return {geo,mat:m,neutral}}
 
 /* ================= ACTIVITIES ================= */
@@ -235,7 +242,7 @@ const act=o=>{ACTS.push(Object.assign({r:1.8,inn:1,f:0,icon:'\u2022'},o));return
 /* ================= BUILD ================= */
 let built=false;
 const NPCS=[],CONG=[],LAMPS=[],STAIRSEG=[];
-let me,bike;
+let me,bike;const CAMN={};const LINT={'-1':[],'0':[],'1':[]};
 function build(){
 const fw=FP.x1-FP.x0,fd=FP.z1-FP.z0;
 const tm=(n,f)=>{const t=performance.now();f();if(DBG)console.log('ms '+n+' '+(performance.now()-t).toFixed(0))};
@@ -247,7 +254,12 @@ tm('masjid',buildMasjidExterior);
 
 // --- interiors, one group per level ---
 const wallI='#efe6d1';
-const carpetT=tex(64,64,(g,w,h)=>{g.fillStyle='#1d5b47';g.fillRect(0,0,w,h);g.fillStyle='#c9a64a';g.fillRect(0,0,w,4);g.fillStyle='#24684f';for(let x=0;x<w;x+=16)g.fillRect(x,8,8,h-12)});
+const carpetT=tex(256,168,(g,w,h)=>{g.fillStyle='#1b5644';g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){g.fillStyle=Math.random()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.05)';g.fillRect(Math.random()*w,Math.random()*h,2,1)}
+  g.fillStyle='#c9a64a';g.fillRect(0,h-7,w,5);g.fillStyle='#8a2f3a';g.fillRect(0,h-2,w,2);
+  for(let k=0;k<2;k++){const x0=k*128+12,x1=k*128+116,cx=(x0+x1)/2;g.strokeStyle='#c9a64a';g.lineWidth=3;g.fillStyle='#226a52';
+    g.beginPath();g.moveTo(x0,10);g.lineTo(x1,10);g.lineTo(x1,h-52);g.quadraticCurveTo(x1,h-22,cx,h-14);g.quadraticCurveTo(x0,h-22,x0,h-52);g.closePath();g.fill();g.stroke();
+    g.strokeStyle='rgba(201,166,74,.55)';g.lineWidth=1.5;g.beginPath();g.moveTo(x0+10,18);g.lineTo(x1-10,18);g.lineTo(x1-10,h-56);g.quadraticCurveTo(x1-10,h-32,cx,h-26);g.quadraticCurveTo(x0+10,h-32,x0+10,h-56);g.closePath();g.stroke();
+    g.fillStyle='rgba(201,166,74,.6)';for(let j=0;j<3;j++){g.beginPath();g.arc(cx,48+j*28,5,0,7);g.fill()}}});
 const carpet2=tex(64,64,(g,w,h)=>{g.fillStyle='#7a2f3a';g.fillRect(0,0,w,h);g.fillStyle='#c9a64a';g.fillRect(0,0,w,3);g.fillStyle='#8a3b45';for(let x=0;x<w;x+=16)g.fillRect(x,8,8,h-12)});
 const kinds={tile:'#d6d0c3',wet:'#b8c8ce',kitchen:'#cfd3d6',cafe:'#9b6c45',class:'#c8c1ae',office:'#a6a294',lounge:'#6b5a7c',store:'#9a958c',hall:'#bdb3a0',lib:'#8c6c4b'};
 for(const f of FLOORS){
@@ -263,14 +275,20 @@ for(const f of FLOORS){
     const vl=label(v.n,'#333','#fff',.55);vl.position.set((v.x0+v.x1)/2,1.8,(v.z0+v.z1)/2);G.add(vl)}
   if(f==1){const gv=VOIDS[0];sol(1,gv.x0,gv.x1,gv.z1,gz(538)+.05)}
   // outer walls inside, with this level's entrances
-  for(const [o,c,a,b] of edges){const gaps=doorGaps(o,c,EXTDOORS.filter(d=>d[3]==f));let cur=a;const pcs=[];for(const [g1,g2] of gaps){pcs.push([cur,g1]);cur=g2}pcs.push([cur,b]);
+  for(const [o,c,a,b] of edges){const gaps=doorGaps(o,c,EXTDOORS.filter(d=>d[3]==f));let cur=a;const pcs=[];for(const [g1,g2] of gaps){pcs.push([cur,g1]);cur=g2;const cs=clipSpan(o,c,g1,g2);if(cs){const L=cs[1]-cs[0],m=(cs[0]+cs[1])/2;if(o=='h'){box(L,.85,.3,'#e4d8bd',m,3.625,c,G);LINT[f].push([cs[0],cs[1],c-.2,c+.2])}else{box(.3,.85,L,'#e4d8bd',c,3.625,m,G);LINT[f].push([c-.2,c+.2,cs[0],cs[1]])}}}pcs.push([cur,b]);
     for(const [q1,q2] of pcs){const cs=clipSpan(o,c,q1,q2);if(!cs)continue;const [p1,p2]=cs;const L=p2-p1,m=(p1+p2)/2;if(L<.05)continue;
-      if(o=='h'){box(L,3.4,.3,'#e4d8bd',m,1.7,c,G);sol(f,p1,p2,c-.2,c+.2)}else{box(.3,3.4,L,'#e4d8bd',c,1.7,m,G);sol(f,c-.2,c+.2,p1,p2)}}}
-  for(const k of ['w','e']){const [a,b]=CHP[k];const L=Math.hypot(b[0]-a[0],b[1]-a[1]),ang=Math.atan2(b[0]-a[0],b[1]-a[1]);const m=new T.Mesh(BG,M('#e4d8bd'));m.scale.set(.3,3.4,L);m.rotation.y=ang;m.position.set((a[0]+b[0])/2,1.7,(a[1]+b[1])/2);G.add(m);obs((a[0]+b[0])/2,(a[1]+b[1])/2,ang,L/2,.2,OBSI[f])}
+      if(o=='h'){box(L,4.05,.3,'#e4d8bd',m,2.025,c,G);sol(f,p1,p2,c-.2,c+.2)}else{box(.3,4.05,L,'#e4d8bd',c,2.025,m,G);sol(f,c-.2,c+.2,p1,p2)}}}
+  for(const k of ['w','e']){const [a,b]=CHP[k];const L=Math.hypot(b[0]-a[0],b[1]-a[1]),ang=Math.atan2(b[0]-a[0],b[1]-a[1]);const m=new T.Mesh(BG,M('#e4d8bd'));m.scale.set(.3,4.05,L);m.rotation.y=ang;m.position.set((a[0]+b[0])/2,2.025,(a[1]+b[1])/2);G.add(m);obs((a[0]+b[0])/2,(a[1]+b[1])/2,ang,L/2,.2,OBSI[f])}
+  if(f==0){const W=GEO.bldx[0],dz=9.7,hw=1.6;
+    const sh=new T.Shape(W.map(q=>new T.Vector2(q[0],-q[1])));const fl=new T.Mesh(new T.ShapeGeometry(sh),M('#d6d0c3'));fl.rotation.x=-Math.PI/2;fl.position.y=.015;G.add(fl);
+    const ch=new T.Shape(W.map(q=>new T.Vector2(q[0],q[1])));const cg=new T.ShapeGeometry(ch);cg.rotateX(Math.PI/2);const cm=new T.Mesh(cg,M('#f2f0ea'));cm.position.y=LV-.3;G.add(cm);
+    const seg=(ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.05)return;const a=Math.atan2(bx-ax,bz-az),m=new T.Mesh(BG,M('#efe6d1'));m.scale.set(.3,4.05,L);m.rotation.y=a;m.position.set((ax+bx)/2,2.025,(az+bz)/2);G.add(m);obs((ax+bx)/2,(az+bz)/2,a,L/2,.18,OBSI[0])};
+    for(let i=0;i<W.length;i++){const a=W[i],b=W[(i+1)%W.length];if(Math.abs(a[0]-FP.x1)<.15&&Math.abs(b[0]-FP.x1)<.15)continue;
+      if(Math.abs(a[0]-b[0])<.3&&a[0]>28){const z0=Math.min(a[1],b[1]),z1=Math.max(a[1],b[1]);seg(a[0]-.15,z0,a[0]-.15,dz-hw);seg(a[0]-.15,dz+hw,a[0]-.15,z1);box(.3,.85,hw*2,'#efe6d1',a[0]-.15,3.625,dz,G);LINT[0].push([a[0]-.3,a[0],dz-hw,dz+hw])}else seg(a[0],a[1],b[0],b[1])}}
   for(const r of rooms){
     const w=r.x1-r.x0,d=r.z1-r.z0,cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;
     let mat;
-    if(r.k=='carpet'||r.k=='carpet2'){const t=(r.k=='carpet'?carpetT:carpet2).clone();t.needsUpdate=true;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(w/2,d/1.3);mat=new T.MeshLambertMaterial({map:t})}
+    if(r.k=='carpet'||r.k=='carpet2'){const t=(r.k=='carpet'?carpetT:carpet2).clone();t.needsUpdate=true;t.wrapS=t.wrapT=T.RepeatWrapping;if(r.k=='carpet')t.repeat.set(w/1.9,d/1.25);else t.repeat.set(w/2,d/1.3);mat=new T.MeshLambertMaterial({map:t})}
     else if(r.k=='gym')mat=new T.MeshLambertMaterial({map:tex(600,320,(g,W,Hh)=>{g.fillStyle='#c98f53';g.fillRect(0,0,W,Hh);g.strokeStyle='rgba(120,70,30,.35)';for(let y=0;y<Hh;y+=6){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
       g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(14,14,W-28,Hh-28);g.beginPath();g.moveTo(W/2,14);g.lineTo(W/2,Hh-14);g.stroke();g.beginPath();g.arc(W/2,Hh/2,36,0,7);g.stroke();
       g.fillStyle='rgba(47,102,86,.6)';g.fillRect(14,Hh/2-48,96,96);g.fillRect(W-110,Hh/2-48,96,96);g.strokeRect(14,Hh/2-48,96,96);g.strokeRect(W-110,Hh/2-48,96,96)})});
@@ -280,16 +298,33 @@ for(const f of FLOORS){
     else{const g=new T.ShapeGeometry(new T.Shape(cr.map(q=>new T.Vector2(q[0],-q[1]))));const uv=g.attributes.uv,pa=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(pa.getX(i)-r.x0)/w,(pa.getY(i)+r.z1)/d);g.rotateX(-Math.PI/2);const fl=new T.Mesh(g,mat);fl.position.y=.02;G.add(fl)}
     if(w>3.4&&d>3.4&&inFP(cx,cz))decal(r.n,cx,cz,G,Math.min(1.3,Math.min(w,d*1.3)/6),'rgba(0,0,0,.24)',w>d?0:Math.PI/2);
     const E=[['h',r.z0,r.x0,r.x1],['h',r.z1,r.x0,r.x1],['v',r.x0,r.z0,r.z1],['v',r.x1,r.z0,r.z1]];
-    const wh=r.n=='Gym'?LV+1:3.4;
+    const wh=r.n=='Gym'?LV+1:4.05;
     for(const [o,c,a,b] of E){
       const gaps=doors.filter(dd=>o=='h'?Math.abs(dd.z-c)<.05&&dd.x>a&&dd.x<b:Math.abs(dd.x-c)<.05&&dd.z>a&&dd.z<b).map(dd=>[(o=='h'?dd.x:dd.z)-dd.w/2,(o=='h'?dd.x:dd.z)+dd.w/2,dd.lock]).sort((p,q)=>p[0]-q[0]);
-      let cur=a;const pcs=[];for(const [g1,g2,lk] of gaps){pcs.push([cur,g1]);if(lk)pcs.push([g1,g2,1]);cur=g2}pcs.push([cur,b]);
+      let cur=a;const pcs=[];for(const [g1,g2,lk] of gaps){pcs.push([cur,g1]);if(lk)pcs.push([g1,g2,1]);else{const cs=clipSpan(o,c,g1,g2);if(cs){const L=cs[1]-cs[0],m=(cs[0]+cs[1])/2,lh=wh-2.75;if(o=='h'){box(L,lh,.3,wallI,m,2.75+lh/2,c,G);LINT[f].push([cs[0],cs[1],c-.15,c+.15])}else{box(.3,lh,L,wallI,c,2.75+lh/2,m,G);LINT[f].push([c-.15,c+.15,cs[0],cs[1]])}if(o=='h')box(L+.2,.08,.34,'#2f6656',m,2.75,c,G);else box(.34,.08,L+.2,'#2f6656',c,2.75,m,G)}}cur=g2}pcs.push([cur,b]);
       for(const [q1,q2,lk] of pcs){const cs=clipSpan(o,c,q1,q2);if(!cs)continue;const [p1,p2]=cs;if(p2-p1<.05)continue;const L=p2-p1,m=(p1+p2)/2;const col=lk?'#6b4a33':wallI,h=lk?2.6:wh;
         if(o=='h'){box(L,h,lk?.12:.3,col,m,h/2,c,G);if(!lk)box(L,.3,.32,'#2f6656',m,.15,c,G);sol(f,p1,p2,c-.15,c+.15)}
         else{box(lk?.12:.3,h,L,col,c,h/2,m,G);if(!lk)box(.32,.3,L,'#2f6656',c,.15,m,G);sol(f,c-.15,c+.15,p1,p2)}
         if(lk&&r.d.some(dd=>Math.abs((o=='h'?dd.x:dd.z)-m)<.05)){const l=label(/restroom|wudu/.test(r.n)?r.n.replace(' & wudu',''):/Qur'an class/.test(r.n)?"Sisters' class in session":'Staff only','#6b4a33','#fff',.5);l.position.set(o=='h'?m:c,2.9,o=='h'?c:m);G.add(l)}}
     }
   }
+}
+// --- ceilings: tiled drop ceiling with light panels at 4.1 m, above the interior follow camera ---
+{const ct=tex(128,128,(g,w,h)=>{g.fillStyle='#f2f0ea';g.fillRect(0,0,w,h);for(let i=0;i<700;i++){g.fillStyle=`rgba(110,105,95,${(Math.random()*.14).toFixed(3)})`;g.fillRect(Math.random()*w,Math.random()*h,1.5,1.5)}g.strokeStyle='#c9c6be';g.lineWidth=3;for(let k=0;k<=2;k++){g.beginPath();g.moveTo(k*64,0);g.lineTo(k*64,h);g.stroke();g.beginPath();g.moveTo(0,k*64);g.lineTo(w,k*64);g.stroke()}});
+  ct.wrapS=ct.wrapT=T.RepeatWrapping;ct.repeat.set(1/1.2,1/1.2);
+  const cm=new T.MeshLambertMaterial({map:ct,emissive:'#5a5750'}),panelM=new T.MeshBasicMaterial({color:'#fffaf0'}),pg=new T.PlaneGeometry(1.15,.56);pg.rotateX(Math.PI/2);
+  const CH=LV-.3,HIGH=2*LV-.3,inR=(x,z,r,m=0)=>x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m;
+  for(const f of FLOORS){const sh=new T.Shape(FPOLY.map(q=>new T.Vector2(q[0],q[1])));const holes=[];
+    for(const c of CORES)if(f>=c.f0&&f<c.f1)holes.push(crect(c,c.a0,c.aE,c.cLo,c.cHi));
+    if(f>=0)holes.push(...VOIDS);
+    for(const r of holes){const hp=new T.Path();hp.moveTo(r.x0,r.z0);hp.lineTo(r.x1,r.z0);hp.lineTo(r.x1,r.z1);hp.lineTo(r.x0,r.z1);hp.lineTo(r.x0,r.z0);sh.holes.push(hp)}
+    const g=new T.ShapeGeometry(sh);g.rotateX(Math.PI/2);const m=new T.Mesh(g,cm);m.position.y=CH;FG[f].add(m);
+    const pts=[];for(let x=FP.x0+1.5;x<FP.x1-1;x+=3.3)for(let z=FP.z0+1.5;z<FP.z1-1;z+=3.3)if(inFP(x,z)&&uCh(x,z)>CHW+1&&uCh(x,z)<CHE-1&&!holes.some(r=>inR(x,z,r,.8))&&!CORES.some(c=>inR(x,z,crect(c,c.a0,c.aE,c.cLo,c.cHi),.8)))pts.push([x,z]);
+    const im=new T.InstancedMesh(pg,panelM,pts.length);const mm=new T.Matrix4();pts.forEach(([x,z],i)=>{mm.makeTranslation(x,CH-.012,z);im.setMatrixAt(i,mm)});FG[f].add(im)}
+  // double-height spaces: a high ceiling and a fascia where the upper floor stops
+  for(const v of VOIDS){const w=v.x1-v.x0,d=v.z1-v.z0,g=new T.PlaneGeometry(w,d);g.rotateX(Math.PI/2);const m=new T.Mesh(g,cm);m.position.set((v.x0+v.x1)/2,HIGH,(v.z0+v.z1)/2);FG[0].add(m);
+    const fh=HIGH-CH,fy=CH+fh/2;box(w,fh,.2,wallI,(v.x0+v.x1)/2,fy,v.z0,FG[0]);box(w,fh,.2,wallI,(v.x0+v.x1)/2,fy,v.z1,FG[0]);box(.2,fh,d,wallI,v.x0,fy,(v.z0+v.z1)/2,FG[0]);box(.2,fh,d,wallI,v.x1,fy,(v.z0+v.z1)/2,FG[0]);
+    for(let x=v.x0+2;x<v.x1-1;x+=4)for(let z=v.z0+2;z<v.z1-1;z+=4){const pl=new T.Mesh(new T.CylinderGeometry(.35,.22,.25,12),panelM);pl.position.set(x,HIGH-1.4,z);FG[0].add(pl);box(.02,1.15,.02,'#333',x,HIGH-.6,z,FG[0])}}
 }
 // --- stair cores ---
 for(const c of CORES){
@@ -324,6 +359,7 @@ for(const c of CORES){
     else{const hr=crect(c,c.a0,c.a0+c.rl,c.s1[0],c.s1[1]);box(c.ax=='x'?.08:hr.x1-hr.x0,1,c.ax=='x'?hr.z1-hr.z0:.08,'#6b4a33',c.ax=='x'?c.a0+.05:(hr.x0+hr.x1)/2,.5,c.ax=='x'?(hr.z0+hr.z1)/2:c.a0+.05,G)}
   }
 }
+for(const f of FLOORS)CAMN[f]=SOL[f].length;
 furnish();
 for(const f of FLOORS)for(const [x,z] of ELEV[f]){const G=FG[f];box(.15,2.6,2.2,'#9aa4ad',x,1.3,z,G);box(.17,2.3,.05,'#333',x,1.2,z,G);const l=label('Elevator','#4b6a8a','#fff',.6);l.position.set(x,2.9,z);G.add(l)}
 
@@ -336,10 +372,10 @@ box(.08,.08,1.1,'#d23a2a',0,.75,0,bike);box(.08,.5,.08,'#d23a2a',0,.6,-.35,bike)
 bike.position.set(30.5,terr(30.5,1.4),1.4);world.add(bike);
 const bkl=label('Your bike','#d23a2a','#fff',.6);bkl.position.y=1.9;bike.add(bkl);bike.userData.l=bkl;
 
-me=makePerson({proto:0,shirt:'#2c6fb8',pants:'#2b2f3a',skin:'#a97c50',kufi:'#f4f1e8',thobe:0,shadow:1});S.add(me.g);
+me=makePerson({proto:0,shirt:'#34506e',pants:'#2e3a52',skin:'#a97c50',kufi:'#f4f1e8',thobe:0,shadow:1,pack:'#b8432f'});S.add(me.g);
 me.cup=new T.Group();box(.09,.13,.09,'#fff',0,0,0,me.cup);box(.1,.03,.1,'#6b4a33',0,.06,0,me.cup);me.cup.visible=false;
 if(me.B&&me.B.PalmR){const s=me.B.PalmR.getWorldScale(new T.Vector3());me.cup.scale.set(1/s.x,1/s.y,1/s.z);me.B.PalmR.add(me.cup)}else S.add(me.cup);
-tm('people',()=>{people();congregation()});tm('fauna',buildFauna);
+tm('people',()=>{people();congregation()});tm('fauna',buildFauna);tm('extras',buildExtras);
 for(const f of FLOORS){const L=[];FG[f].traverse(o=>{if(o.isSprite)L.push(o)});FG[f].userData.labels=L}
 tm('sky',buildSky);lighting();tm('satellite',renderSatellite);
 built=true;
@@ -355,23 +391,65 @@ function furnish(){
  racks(0,20,-16.2,4.2,true);racks(0,23.1,-5.85,2,true);
  const rl=label('Shoe racks','#7a4f2e','#fff',.55);rl.position.set(20,2.4,-16);FG[0].add(rl);
  shoeAct(0,20,-15.1,'Shoe racks (main entrance)');shoeAct(0,23.1,-7,'Shoe racks (main entrance)',1);
- const [dx,dz]=P(746,770);
- fb(0,1.2,1.1,4,'#5b3b26',dx,.55,dz);box(1.4,.08,4.2,'#c9b68f',dx,1.12,dz,FG[0]);
- const fdl=label('Front desk','#2f6656','#fff',.6);fdl.position.set(dx,2.6,dz);FG[0].add(fdl);
+ // front desk: straight ahead of the main doors, under the double-height lobby, with a hanging sign
+ const [dx,dz]=FD;
+ fb(0,.9,1.1,4.6,'#4a3020',dx,.55,dz);box(.93,.12,4.63,'#2f6656',dx,.82,dz,FG[0]);box(1.15,.06,4.85,'#ece4d0',dx+.1,1.13,dz,FG[0]);
+ for(const s_ of [-1,1]){fb(0,1.7,1.1,.5,'#4a3020',dx-.65,.55,dz+s_*2.55);box(1.72,.05,.52,'#ece4d0',dx-.65,1.11,dz+s_*2.55,FG[0])}
+ box(.04,.34,.56,'#111',dx-.25,1.38,dz-.9,FG[0]);box(.04,.34,.56,'#111',dx-.25,1.38,dz+.9,FG[0]);box(.2,.05,.3,'#222',dx-.1,1.17,dz,FG[0]);
+ {const v=new T.Mesh(new T.CylinderGeometry(.09,.07,.28,10),M('#d8d2c4'));v.position.set(dx+.25,1.3,dz+1.8);FG[0].add(v);for(let i=0;i<5;i++){const fl=new T.Mesh(new T.SphereGeometry(.07,6,4),M(['#e85b8a','#f5c518','#fff'][i%3]));fl.position.set(dx+.25+Math.cos(i)*.08,1.5+(i%2)*.06,dz+1.8+Math.sin(i)*.08);FG[0].add(fl)}}
+ {const sg=new T.Mesh(new T.PlaneGeometry(4,.9),new T.MeshBasicMaterial({side:T.DoubleSide,map:tex(640,144,(g,w,h)=>{g.fillStyle='#1d4a3a';g.fillRect(0,0,w,h);g.strokeStyle='#c9a64a';g.lineWidth=4;g.strokeRect(6,6,w-12,h-12);g.fillStyle='#fff';g.font='800 54px Archivo';g.textAlign='center';g.fillText('FRONT DESK',w/2,72);g.fillStyle='#c9a64a';g.font='600 28px Archivo';g.fillText('Welcome · Assalamu alaikum',w/2,116)})}));
+  sg.rotation.y=Math.PI/2;sg.position.set(dx+.02,4.7,dz);FG[0].add(sg);const sb=sg.clone();sb.rotation.y=-Math.PI/2;sb.position.x=dx-.02;FG[0].add(sb);box(.03,.94,4.04,'#1d4a3a',dx,4.7,dz,FG[0]);for(const s_ of [-1.8,1.8])box(.02,3.4,.02,'#333',dx,6.85,dz+s_,FG[0])}
+ const fdl=label('Front desk','#2f6656','#fff',.6);fdl.position.set(dx+.6,2.3,dz-2.9);FG[0].add(fdl);
+ act({x:dx+1.1,z:dz-.9,r:1.3,name:'Visitor sign-in',verb:()=>'sign the visitor book',fn:()=>{st.signed=1;say([['','You sign the tablet: name, time in, "here for Jumu’ah and Qahwa." A badge sticker prints with a cheerful buzz.']])},icon:'i'});
+ act({x:dx+1.1,z:dz+.9,r:1.3,name:'Volunteer sign-up',verb:()=>'sign up to volunteer',fn:()=>say([['Br. Idris',pick(['Parking duty on Friday? You’d be a hero. Orange vest is in the closet.','Saturday food pantry, nine to noon. Bring a friend.','We need ushers for Eid prayer. Smile, point, repeat.'])],['','Your name goes on the clipboard. Hasanat incoming.']]),icon:'+'});
+ // entrance rug, vending machine and a giving kiosk along the old-entrance corridor
+ {const rug=new T.Mesh(new T.PlaneGeometry(3.2,6.6),new T.MeshLambertMaterial({map:tex(64,128,(g,w,h)=>{g.fillStyle='#2b2b2b';g.fillRect(0,0,w,h);g.strokeStyle='#7a2f3a';g.lineWidth=4;g.strokeRect(5,5,w-10,h-10)})}));rug.rotation.x=-Math.PI/2;rug.position.set(22.3,.03,-10.8);FG[0].add(rug)}
+ fb(0,.85,1.9,1,'#9e1b1b',23.75,.95,-2.4);box(.02,1.1,.7,'#1a1a1a',23.31,1.2,-2.45,FG[0]);box(.02,.3,.7,'#e8e8e8',23.31,1.85,-2.4,FG[0]);
+ act({x:22.8,z:-2.4,r:1.3,name:'Vending machine',verb:()=>'buy a drink ($1)',fn:()=>{if(st.money<1)return say([['','Out of cash. The machine hums at you, unbothered.']]);st.money--;st.cup='Cold water';say([['','Clunk. A bottle of water rolls out. Ice cold, Alhamdulillah.']])},icon:'$'});
+ fb(0,.4,1.4,.7,'#2f6656',23.9,.7,1.2);box(.02,.6,.5,'#123',23.69,1.15,1.2,FG[0]);
+ act({x:23,z:1.2,r:1.2,name:'Giving kiosk',verb:()=>'tap $1 for the building fund',fn:()=>{if(st.money<1)return say([['','No money left. You tap the screen anyway and read the progress bar: the new parking lot is 64% funded.']]);st.money--;st.sadaqah=(st.sadaqah||0)+1;say([['','Tap. "JazakAllahu khayran!" flashes on screen. The building fund bar ticks up a pixel.']])},icon:'$'});
  fb(0,.7,1,.7,'#2f6656',19.2,.5,-6.3);act({x:19.2,z:-7.3,name:'Sadaqah box',verb:()=>'give $1 in sadaqah',fn:()=>{if(st.money<1)return say([['','Your pockets are empty. The intention counts too.']]);st.money--;st.sadaqah=(st.sadaqah||0)+1;say([['','You slip a dollar into the sadaqah box. Sadaqah keeps the doors open.']])},icon:'$'});
  box(.05,1.6,2.6,'#7a6a50',FP.x1-.2,1.9,-5.5,FG[0]);for(let i=0;i<5;i++)box(.06,.5,.4,['#f5c518','#fff','#4aa3ff','#e85bd8','#5fbf5f'][i],FP.x1-.25,1.6+(i%2)*.6,-6.5+i*.5,FG[0]);
  act({x:FP.x1-1.1,z:-5.5,name:'Bulletin board',verb:()=>'read the flyers',fn:flyers,icon:'i'});
  fb(0,.9,.9,.9,'#3a6ea5',dx-1.4,.45,dz-3.6);act({x:dx-1.4,z:dz-2.5,name:'Lost and found',verb:()=>'dig through lost and found',fn:()=>say([['',pick(['One small sock with dinosaurs on it.','A kufi, a water bottle and somebody\u2019s calculator.','A pink scarf, folded neatly with a note: "Found in gym."','Three umbrellas. It hasn\u2019t rained in a week.','A Hot Wheels car. You leave it for its owner.'])]]),icon:'?'});
  fb(0,.5,1,.6,'#b0b8bf',13.2,.5,-13.6);act({x:13.6,z:-12.8,name:'Water fountain',verb:()=>'drink some water',fn:()=>say([['','Cold and refreshing. Bismillah.']]),icon:'~',hide:1});
- // main prayer area: mihrab on the qibla wall (+z, east-northeast, toward Makkah), minbar, Qur'an shelf, chairs for elders at the back
- const mpa=RM('Main prayer area');const mx=18.3;
- box(2.4,3.1,.3,'#d4b25a',mx,1.55,mpa.z1-.2,FG[0]);box(1.7,2.3,.32,'#1d4a3a',mx,1.2,mpa.z1-.22,FG[0]);
- const arc=new T.Mesh(new T.CylinderGeometry(.85,.85,.33,16,1,false,0,Math.PI),M('#1d4a3a'));arc.rotation.set(Math.PI/2,0,Math.PI/2);arc.position.set(mx,2.35,mpa.z1-.22);FG[0].add(arc);
- for(let i=0;i<4;i++)box(.9,.4+i*.4,1,'#6b4a33',mpa.x0+.55,(.4+i*.4)/2,mpa.z1-.8-i*.25,FG[0]);solC(0,mpa.x0+.55,mpa.z1-1.2,.45,.7);
- fb(0,.5,1.8,3.2,'#5b3b26',mpa.x0+.4,.9,mpa.cz+4);for(let i=0;i<10;i++)box(.25,.35,.25,['#1d4a3a','#7a2f3a','#2b3a5a'][i%3],mpa.x0+.7,.6+(i%2)*.6,mpa.cz+2.8+(i>>1)*.55,FG[0]);
- act({x:mpa.x0+1.5,z:mpa.cz+4,name:'Qur\u2019an shelf',verb:()=>'sit and read Qur\u2019an',fn:()=>sitRead('You open to Surah Al-Kahf. It\u2019s Friday, after all. You read until the words settle your heart.'),icon:'Q'});
- for(let i=0;i<4;i++)fb(0,.55,.9,.55,'#8a8a8a',mpa.x1-.5,.45,mpa.z0+1.6+i*1.1);
- act({x:mpa.cx,z:mpa.cz,r:3,name:'Main prayer area',verb:prayVerb('main'),fn:()=>prayHere('main'),icon:'P'});
+ // main prayer hall: the big open room. Mihrab centred on the qibla wall (+z, toward Makkah), minbar to its right,
+ // a wood wainscot and a geometric frieze along the qibla wall, Qur'an shelves on the side walls, chairs for elders, pendant rings
+ const mpa=RM('Main prayer hall');const mx=mpa.cx,qz=mpa.z1;
+ {const fr=tex(512,64,(g,w,h)=>{g.fillStyle='#1d4a3a';g.fillRect(0,0,w,h);g.strokeStyle='#c9a64a';g.lineWidth=2;for(let x=0;x<w;x+=32){g.beginPath();g.moveTo(x,32);g.lineTo(x+16,8);g.lineTo(x+32,32);g.lineTo(x+16,56);g.closePath();g.stroke();g.beginPath();g.arc(x+16,32,6,0,7);g.stroke()}g.fillStyle='#c9a64a';g.fillRect(0,0,w,3);g.fillRect(0,h-3,w,3)});fr.wrapS=T.RepeatWrapping;fr.repeat.set(mpa.w/4,1);
+  const fz=new T.Mesh(new T.PlaneGeometry(mpa.w-.4,.55),new T.MeshLambertMaterial({map:fr}));fz.rotation.y=Math.PI;fz.position.set(mx,3.05,qz-.17);FG[0].add(fz)}
+ box(mpa.w-.4,1.1,.06,'#6b4a33',mx,.55,qz-.17,FG[0]);box(mpa.w-.4,.06,.1,'#c9a64a',mx,1.12,qz-.18,FG[0]);
+ box(3.6,3.9,.34,'#d8c49a',mx,1.95,qz-.2,FG[0]);box(2.5,2.9,.36,'#1d4a3a',mx,1.45,qz-.22,FG[0]);
+ {const arc=new T.Mesh(new T.CylinderGeometry(1.25,1.25,.37,24,1,false,0,Math.PI),M('#1d4a3a'));arc.rotation.set(Math.PI/2,0,Math.PI/2);arc.position.set(mx,2.9,qz-.22);FG[0].add(arc);
+  const rim=new T.Mesh(new T.TorusGeometry(1.32,.07,6,28,Math.PI),M('#c9a64a'));rim.position.set(mx,2.9,qz-.4);FG[0].add(rim);
+  for(const sx of [-1,1])box(.14,2.9,.1,'#c9a64a',mx+sx*1.32,1.45,qz-.4,FG[0])}
+ const mbx=mx-2.9;for(let i=0;i<6;i++)box(1,.3+i*.3,1,'#6b4a33',mbx,(.3+i*.3)/2,qz-.6-i*.32,FG[0]);
+ box(.06,1,2.2,'#c9a64a',mbx-.52,1.7,qz-1.4,FG[0]);box(.06,1,2.2,'#c9a64a',mbx+.52,1.7,qz-1.4,FG[0]);box(1.1,.6,.9,'#5b3b26',mbx,2.1,qz-2.3,FG[0]);solC(0,mbx,qz-1.4,.6,1.2);
+ // prayer-times board and two speakers
+ {const pt=new T.Mesh(new T.PlaneGeometry(2.4,1.3),new T.MeshBasicMaterial({map:tex(480,260,(g,w,h)=>{g.fillStyle='#0d1a16';g.fillRect(0,0,w,h);g.fillStyle='#c9a64a';g.font='700 26px Archivo';g.fillText('PRAYER TIMES',20,38);g.font='600 24px Archivo';
+   [['Fajr','6:05'],['Dhuhr','12:15'],['Asr','3:05'],['Maghrib','4:57'],['Isha','6:30'],["Jumu'ah","11:00 · 12:30 · 2:00"]].forEach(([a,b],k)=>{g.fillStyle='#e8e2d0';g.fillText(a,20,78+k*31);g.fillStyle='#7fe0b0';g.fillText(b,170,78+k*31)})})}));
+  pt.rotation.y=Math.PI;pt.position.set(mx+5.2,2.2,qz-.2);FG[0].add(pt);act({x:mx+5.2,z:qz-1.4,r:1.6,name:'Prayer times board',verb:()=>'check the prayer times',fn:()=>say([['','Fajr 6:05, Dhuhr 12:15, Asr 3:05, Maghrib 4:57, Isha 6:30. Three Jumu\u2019ah shifts on Fridays: 11, 12:30 and 2.']]),icon:'i'})}
+ for(const sx of [-1,1])box(.4,.6,.3,'#2a2a2a',mx+sx*9,3.2,qz-.3,FG[0]);
+ // shelves of mushaf along both side walls
+ for(const [x,sgn] of [[mpa.x0+.35,1],[mpa.x1-.35,-1]])for(const zc of [mpa.cz-3,mpa.cz+3]){fb(0,.5,1.8,3,'#5b3b26',x,.9,zc);for(let i=0;i<12;i++)box(.22,.32,.2,['#1d4a3a','#7a2f3a','#2b3a5a','#6b4a33'][i%4],x+sgn*.05,.55+(i%3)*.5,zc-1.2+(i>>2)*.8,FG[0])}
+ act({x:mpa.x0+1.4,z:mpa.cz+3,name:'Qur\u2019an shelf',verb:()=>'sit and read Qur\u2019an',fn:()=>sitRead('You open to Surah Al-Kahf. It\u2019s Friday, after all. You read until the words settle your heart.'),icon:'Q'});
+ // chairs for elders along the back, a low movable barrier for the sisters' section on Jumu'ah
+ for(let i=0;i<10;i++)fb(0,.55,.9,.55,'#8a8a8a',mpa.x0+2+i*.75,.45,mpa.z0+.5);
+ for(let i=0;i<7;i++){const x=mpa.x0+2.5+i*((mpa.w-5)/6);fb(0,3.4,1.05,.08,new T.MeshLambertMaterial({color:'#8a6a48'}),x,.52,mpa.z0+4.5);box(3.4,.05,.12,'#c9a64a',x,1.06,mpa.z0+4.5,FG[0])}
+ // pendant rings
+ for(let i=0;i<3;i++){const x=mpa.x0+mpa.w*(i+1)/4;const ring=new T.Mesh(new T.TorusGeometry(1.1,.06,6,28),new T.MeshBasicMaterial({color:'#fff2cf'}));ring.rotation.x=Math.PI/2;ring.position.set(x,3.35,mpa.cz+1);FG[0].add(ring);
+   const brass=new T.Mesh(new T.TorusGeometry(1.16,.03,4,28),M('#b08a3a'));brass.rotation.x=Math.PI/2;brass.position.set(x,3.38,mpa.cz+1);FG[0].add(brass);for(let k=0;k<3;k++){const a=k*2.09;box(.015,.7,.015,'#333',x+Math.cos(a)*1.1,3.75,mpa.cz+1+Math.sin(a)*1.1,FG[0])}}
+ act({x:mpa.cx,z:mpa.cz+2,r:5,name:'Main prayer hall',verb:prayVerb('main'),fn:()=>prayHere('main'),icon:'P'});
+ {const um=RM('Upstairs musallah',1);act({f:1,x:um.x0+3.2,z:um.z0+2.2,r:2.2,name:'Qur\u2019an circle',verb:()=>'listen to the kids recite',fn:()=>sitRead('A dozen kids rock gently over their rehal stands, reciting Surah Al-Mulk together. The teacher corrects one makhraj, then smiles.'),icon:'Q'});
+ for(let i=0;i<3;i++)for(let j=0;j<2;j++)fb(1,.5,.3,.4,'#6b4a33',um.x0+2+i*1.3,.15,um.z0+1.6+j*1.4)}
+ // old entrance vestibule (the front wing): a community photo wall, a bench and a shoe rack by the door
+ {const pw=new T.Mesh(new T.PlaneGeometry(3.4,1.5),new T.MeshLambertMaterial({map:tex(512,224,(g,w,h)=>{g.fillStyle='#5b3b26';g.fillRect(0,0,w,h);const r=seeded(5);for(let i=0;i<10;i++){const x=14+(i%5)*99,y=14+Math.floor(i/5)*104;g.fillStyle='#f4efe4';g.fillRect(x,y,88,92);
+   const gr=g.createLinearGradient(x,y,x,y+70);gr.addColorStop(0,`hsl(${30+r()*30},${15+r()*20}%,${55+r()*20}%)`);gr.addColorStop(1,`hsl(${20+r()*40},20%,${30+r()*20}%)`);g.fillStyle=gr;g.fillRect(x+6,y+6,76,66);g.fillStyle='rgba(40,30,20,.55)';for(let k=0;k<4;k++){g.beginPath();g.arc(x+16+k*18,y+52,6,0,7);g.fill();g.fillRect(x+11+k*18,y+57,10,15)}}})}));
+  pw.rotation.y=Math.PI;pw.position.set(26.4,1.8,14.05);FG[0].add(pw);act({x:26.4,z:12.9,r:1.6,name:'Community photo wall',verb:()=>'look at the old photos',fn:()=>sitRead(pick(['Faded snapshots: a fundraising dinner with folding tables, a groundbreaking with shovels, kids in kufis who are now the uncles in the parking lot.','A photo of the very first Eid prayer in this building. The carpet was brown back then. Everybody is smiling anyway.','Volunteers in matching shirts after a food drive, boxes stacked to the ceiling behind them.'])),icon:'i'})}
+ fb(0,.5,.45,2.4,'#6b4a33',24.75,.23,7.4);racks(0,27.95,6.3,1.4,false);shoeAct(0,27,6.3,'Shoe rack (old main entrance)',1);
+ // hall foyer: benches, shoe cubbies on both walls, a coat rack
+ const hf=RM('Hall foyer');racks(0,hf.x0+.6,hf.cz-3,3.4,false);racks(0,hf.x0+.6,hf.cz+5.4,2.6,false);shoeAct(0,hf.x0+1.5,hf.cz-3,'Shoe cubbies (prayer hall)');
+ fb(0,.45,.45,3,'#6b4a33',hf.x1-.5,.23,hf.cz+1);for(let i=0;i<5;i++)box(.06,1.6,.06,'#333',hf.x1-.4,1.4,hf.cz-1.5+i*.5,FG[0]);
  // gym: hoops at both ends, rolled rugs for Jumu'ah overflow
  const gy=RM('Gym');
  for(const x of [gy.x0+.5,gy.x1-.5]){const s=x<0?1:-1;box(.2,4.4,.2,'#777',x,2.2,gy.cz,FG[0]);box(.12,1.2,1.8,'#fff',x+s*.4,3.7,gy.cz,FG[0]);const rr=new T.Mesh(new T.TorusGeometry(.32,.04,6,14),M('#e25b26'));rr.rotation.x=Math.PI/2;rr.position.set(x+s*.85,3.1,gy.cz);FG[0].add(rr)}
@@ -379,10 +457,6 @@ function furnish(){
  sol(0,gy.x0+1.4,gy.x0+22.6,gy.z0+.2,gy.z0+.8);
  act({x:gy.x1-4,z:gy.cz,r:2.5,name:'Gym hoops',verb:()=>'shoot hoops',fn:hoops,icon:'B'});
  act({x:gy.cx,z:gy.cz,r:4,name:'Gym (Jumu\u2019ah overflow)',verb:prayVerb('gym'),fn:()=>prayHere('gym'),icon:'P',cond:()=>curEvent()&&curEvent().gym});
- // balcony area: sisters' prayer space on Fridays
- const ba=RM('Balcony area');
- box(ba.w-1,1.1,.1,new T.MeshLambertMaterial({color:'#8a6a48',transparent:true,opacity:.75}),ba.cx,.55,ba.z0+.4,FG[0]);
- for(let i=0;i<4;i++)fb(0,.6,.9,.6,'#8a8a8a',ba.x0+2+i*1.2,.45,ba.z1-.6);
  // Qahwa Cafe: counter along the back wall, bar ledge with stools
  const qc=RM('Qahwa Cafe');
  fb(0,.8,1.1,qc.d-1.6,'#2b2b2b',qc.x0+1.2,.55,qc.cz);box(1,.1,qc.d-1.4,'#b98a5a',qc.x0+1.2,1.12,qc.cz,FG[0]);
@@ -399,13 +473,6 @@ function furnish(){
  const wuduRoom=(f,r)=>{fb(f,.6,.45,r.d-1.2,'#8fa3aa',r.x0+.4,.22,r.cz);for(let i=0;i<3;i++){const t=new T.Mesh(new T.CylinderGeometry(.04,.04,.25,6),M('#ddd'));t.rotation.z=Math.PI/2;t.position.set(r.x0+.2,1.1,r.z0+.8+i*.9);FG[f].add(t)}
    act({f,x:r.cx+.5,z:r.cz,r:1.5,name:'Wudu area'+(f?' (upper)':f<0?' (lower)':''),verb:()=>st.wudu?'make fresh wudu':'make wudu',fn:wudu,icon:'W',hide:f!=0})};
  wuduRoom(0,RM("Brothers' restroom & wudu"));wuduRoom(1,RM("Brothers' restroom & wudu",1));wuduRoom(-1,RM("Brothers' restroom",-1));
- // spare rooms
- const sa=RM('Spare room A'),sb=RM('Spare room B'),sc=RM('Spare room C');
- for(let i=0;i<3;i++)for(let j=0;j<3;j++)fb(0,.6,.4,.5,'#6b4a33',sa.x0+2+i*2.4,.2,sa.z0+1.8+j*2.4);
- box(.08,1.4,3.5,'#fafafa',sa.x1-.2,1.6,sa.cz,FG[0]);
- act({x:sa.cx,z:sa.cz,r:2.5,name:'Qur\u2019an circle (Spare room A)',verb:()=>'listen to the kids recite',fn:()=>sitRead('A dozen kids rock gently over their rehal stands, reciting Surah Al-Mulk together. The teacher corrects one makhraj, then smiles.'),icon:'Q'});
- fb(0,sb.w-3,.75,2.4,'#d9d4c8',sb.cx,.37,sb.cz);
- for(let i=0;i<6;i++)fb(0,1,1.2,.6,'#8a8a8a',sc.x0+1+i*1.5,.6,sc.z1-.5);
  // youth room, Qurtuba room
  const yr=RM('Youth room');fb(0,2.7,.76,1.5,'#1f5e8a',yr.cx,.38,yr.cz);box(.05,.15,1.5,'#fff',yr.cx,.83,yr.cz,FG[0]);fb(0,yr.w-1,.8,1,'#7a3b2a',yr.cx,.4,yr.z0+.6);box(3,1.7,.1,'#111',yr.cx,2,yr.z1-.15,FG[0]);
  act({x:yr.cx-1.8,z:yr.cz+1.4,name:'Ping-pong table',verb:()=>'play ping-pong',fn:pingpong,icon:'Y'});
@@ -428,7 +495,7 @@ function furnish(){
  act({f:1,x:yl.cx+1.2,z:yl.cz+1,name:'Foosball',verb:()=>'play foosball',fn:()=>lock(3,'stand',()=>say([['Hamza',pick(['GOAL! The goalie spins every time, it\u2019s not fair.','Best of five. I\u2019m not letting it go.'])]])),icon:'Y'});
  const cr=RM('Conference room',1);fb(1,1.4,.75,cr.d-2,'#6b4a33',cr.cx,.37,cr.cz);
  act({f:1,x:0,z:gz(782)-.9,r:3,name:'Gym gallery',verb:()=>'watch the pickup game',fn:()=>say([['','From up here the court looks tiny. Someone below sinks a three and the whole gallery cheers.']]),icon:'B'});
- act({f:1,x:gx(801)-1.1,z:2,r:2.6,name:'Atrium railing',verb:()=>'look down at the main prayer area',fn:()=>say([['','Rows of green carpet below, light from the dome, and a few people reading quietly. The noise of the building fades.']]),icon:'~',hide:1});
+ act({f:1,x:gx(801)-1.1,z:2,r:2.6,name:'Atrium railing',verb:()=>'look down at the lobby',fn:()=>say([['','Down below, the front desk, a line at the shoe racks and kids sliding on their socks. The noise rises all the way up here.']]),icon:'~',hide:1});
  /* ---------- LOWER LEVEL ---------- */
  for(const r of ROOMS.filter(r=>r.f==-1&&r.k=='class')){const nc=Math.max(1,Math.floor((r.w-2)/2.6)),nr=Math.max(1,Math.floor((r.d-2.5)/2.4));
    for(let i=0;i<nc;i++)for(let j=0;j<nr;j++)fb(-1,1.1,.72,.8,'#d9d4c8',r.x0+1.6+i*2.6,.36,r.z0+2+j*2.4);
@@ -474,8 +541,9 @@ function makePerson(o){
     const ab=o.abaya||pick(['#2b2f3a','#3d3d3d','#4a3a5a','#2f4a3a','#5a3a3a','#1f2a3a','#6b5a4a']);const hm=new T.Matrix4().makeTranslation(0,.06+.65,0);p.garment=attach(p,proto.acc.hips,abayaG,ab,hm)}
   else{if(o.kufi!==null&&(o.kufi||Math.random()<.6))attach(p,proto.acc.kufi,kufiG,o.kufi||pick(['#f4f1e8','#f4f1e8','#222','#7a2f3a']),sc(hr*1.02,hr*.62,hr*1.02));
     if(o.thobe||(o.thobe==null&&Math.random()<.35))p.garment=attach(p,proto.acc.hips,thobeG,o.thobeC||pick(['#f1efe8','#e6e2d6','#c9c1b0','#d8d2c4']),new T.Matrix4().makeTranslation(0,.06+.6,0))}
+  if(o.pack&&proto.acc.back){const bp=attach(p,proto.acc.back,packG,o.pack);if(bp)bp.castShadow=true;attach(p,proto.acc.back,strapG,'#222')}
   if(o.kid)g.scale.setScalar(.68);
-  if(o.name){const l=label(o.name,o.lc||'#111','#fff',.75/(o.kid?.68:1));l.position.y=2.25;g.add(l)}
+  if(o.name){const l=label(o.name,o.lc||'#111','#fff',.75/(o.kid?.68:1));l.position.y=2.25;g.add(l);p.lab=l}
   setAnim(p,'Idle');p.mixer.update(Math.random()*3);
   return p}
 function resetRest(p){const R=p.proto.rest;for(const n in R){const b=p.B[n];if(b){b.quaternion.copy(R[n].q);b.position.copy(R[n].p)}}}
@@ -496,11 +564,11 @@ function npc(o){
   n.g.position.set(n.x,n.inn?0:th(n.x,n.z),n.z);if(n.ry!=null)n.g.rotation.y=n.ry;n.tx=n.x;n.tz=n.z;(n.inn?FG[n.f]:world).add(n.g);
   if(o.anim)setAnim(n,o.anim);if(o.pose)applyPose(n,o.pose);NPCS.push(n);return n}
 function people(){
-  const [dx,dz]=P(746,770);
-  npc({name:'Br. Idris (front desk)',proto:2,thobe:1,kufi:'#f4f1e8',x:dx-1.2,z:dz,ry:-Math.PI/2,f:0,inn:1,lines:[
+  const [dx,dz]=FD;
+  npc({name:'Br. Idris (front desk)',proto:2,thobe:1,kufi:'#f4f1e8',x:dx-1.15,z:dz,ry:Math.PI/2,f:0,inn:1,lines:[
     "Assalamu alaikum! Welcome. Shoe racks are by the door, wudu is in the brothers' restroom on the far side, past Qahwa.",
-    "Jumu'ah is at 12:30 and 2:00 today. Overflow goes in the gym, sisters in the balcony area, families upstairs.",
-    "Stairs are at both ends of the building and by the main prayer area. Elevators too, if your knees are like mine.",
+    "Jumu'ah is at 11, 12:30 and 2 today. Overflow goes in the gym. Sisters pray at the back of the main hall behind the partition, families upstairs.",
+    "Main prayer hall is straight through the foyer on your left. Stairs are at both ends of the building and by the hall. Elevators too, if your knees are like mine.",
     "Qahwa is open till ten. Try the candy cane cocoa, it's seasonal.","Lost something? Check the blue bin. Everything ends up there eventually."]});
   const qc=RM('Qahwa Cafe');
   npc({name:'Zayd (Qahwa)',proto:1,shirt:'#1c1c1c',kufi:null,x:qc.x0+.55,z:qc.cz+.8,ry:Math.PI/2,f:0,inn:1,lines:["Salaam! What can I get you?","We had trivia night last week. The uncles team won. Nobody saw it coming.","I volunteer here three nights a week. Best way to see everyone."]});
@@ -510,7 +578,7 @@ function people(){
   const qr=RM('Qurtuba room');npc({name:'Ustadh Kareem',proto:2,thobe:1,kufi:'#fff',x:qr.cx+2.2,z:qr.cz,ry:-Math.PI/2,f:0,inn:1,pose:'sit',lines:["Salaam! Tonight we're on the Prophet's \uFDFA patience in Ta'if. Come sit.","Knowledge is a light. You don't carry it for yourself only."]});
   for(let i=0;i<4;i++){const a=i/8*Math.PI*2+2.4;const x=qr.cx+Math.cos(a)*2.2,z=qr.cz+Math.sin(a)*1.8;npc({x,z,ry:Math.atan2(qr.cx-x,qr.cz-z),f:0,inn:1,pose:'sit',lines:UNC})}
   const yr=RM('Youth room');npc({name:'Sami',proto:0,shirt:'#6a8f3a',x:yr.cx+1.9,z:yr.cz,ry:-Math.PI/2,f:0,inn:1,lines:YOU});
-  npc({name:'Bilal',kid:1,proto:0,shirt:'#f5c518',kufi:null,thobe:0,x:dx+2,z:dz+2,f:0,inn:1,lines:["I can't find my left shoe. Have you seen it? It lights up.","My sister is in the balcony. I'm not allowed in the balcony."],wander:[17,23,-15,-7]});
+  npc({name:'Bilal',kid:1,proto:0,shirt:'#f5c518',kufi:null,thobe:0,x:dx+2,z:dz+2,f:0,inn:1,lines:["I can't find my left shoe. Have you seen it? It lights up.","My sister prays at the back of the big hall. She says the partition is for grown-ups only."],wander:[17,23,-15,-7]});
   npc({name:'Aunty Samira',woman:1,proto:1,hijab:'#1f4e6b',x:0,z:-14,f:0,inn:1,lines:AUN,wander:[-14,12,-16.2,-11.8],spd:1,role:'samira'});
   const so=RM('Security office');npc({name:'Br. Marcus (security)',proto:2,shirt:'#222',kufi:null,thobe:0,x:so.cx,z:so.z1+.9,ry:0,f:0,inn:1,lines:["Salaam. Just keeping an eye on things. Have a blessed Jumu'ah.","Parking volunteers are out in the east lot. Wear the orange vest if you're helping."]});
   npc({name:'Coach Yusuf',proto:1,shirt:'#c0392b',kufi:null,thobe:0,x:RM('Gym').cx+6,z:RM('Gym').cz,f:0,inn:1,lines:["Hoops are open till Asr. After that, rugs come out.","Children's open gym is at six. I need volunteers who can survive forty toddlers."]});
@@ -526,7 +594,7 @@ function people(){
   for(let i=0;i<4;i++)npc({kid:1,x:c6.x0+1.6+(i%2)*2.6,z:c6.z0+2+(i>>1)*2.4,ry:Math.PI/2,f:-1,inn:1,anim:'Sitting',lines:KID,thobe:0,kufi:null});
   npc({name:'Br. Jose (facilities)',proto:1,shirt:'#3a5a86',kufi:null,thobe:0,x:gx(760-20)-1.5,z:gz(830),f:-1,inn:1,lines:["Salaam! If a light's out, it's my fault. If the heat's broken, also my fault.","Took my shahada here eleven years ago. Now I fix the boiler. Good trade."]});
   // crowds
-  const W={lobby:[17.5,23.5,-15.6,-7],hall:[-14,12,-16.2,-11.8],band:[13,16.2,-10,13],wco:[-23.6,-21,-20,5.6],
+  const W={lobby:[19.4,23.3,-14.4,-7.2],hall:[-14,12,-16.2,-11.8],band:[13,16.2,-10,3],wco:[-23.6,-21,-20,5.6],
     upG:[-14,12,-16.2,-11.8],upW:[-23.6,-21,-20,5.6],upS:[-14,13,21.8,22.6],
     lowA:[-13,13,11.3,12.9],lowB:[-15.5,-13.7,-15,10],lowH:[11,19,-13.5,-7],
     outE:[24.7,26.2,-14,2],outN:[-16,8,-28.4,-24.2],court:[-30,-26,-15,-4],
@@ -550,17 +618,18 @@ const SPOTS={main:[],gym:[],bal:[],up:[]};let imams=[];
 function congregation(){
   const mk=(area,list,rows,cols,x0,z0,dx,dz,o,f=0)=>{for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=x0+c*dx,z=z0+r*dz;
     const p=makePerson(Object.assign({},o||{}));p.g.position.set(x,0,z);p.g.rotation.y=0;p.g.visible=false;FG[f].add(p.g);CONG.push({p,area,last:''});list.push([x,z,f])}};
-  const mp=RM('Main prayer area'),gy=RM('Gym'),ba=RM('Balcony area'),um=RM('Upstairs musallah',1);
-  mk('main',SPOTS.main,6,5,mp.x0+.75,mp.z1-2.6,(mp.w-1.5)/4,-1.5);
-  mk('gym',SPOTS.gym,4,9,gy.x0+2.5,gy.z1-2.2,(gy.w-5)/8,-1.6);
-  mk('bal',SPOTS.bal,2,8,ba.x0+2,ba.z1-1.8,(ba.w-4)/7,-1.6,{woman:1});
+  const mp=RM('Main prayer hall'),gy=RM('Gym'),um=RM('Upstairs musallah',1);
+  mk('main',SPOTS.main,4,22,mp.x0+1.8,mp.z1-2.7,(mp.w-3.6)/21,-1.25);
+  mk('gym',SPOTS.gym,3,8,gy.x0+2.5,gy.z1-2.2,(gy.w-5)/7,-1.6);
+  mk('bal',SPOTS.bal,2,12,mp.x0+3,mp.z0+3.3,(mp.w-6)/11,-1.25,{woman:1});
   mk('up',SPOTS.up,2,6,um.x0+2,um.z1-2.4,(um.w-4)/5,-1.6,{},1);
-  for(const [x,z,f] of [[18.3,mp.z1-1.2,0],[gy.cx,gy.z1-1.1,0],[um.cx,um.z1-1.2,1]]){const p=makePerson({proto:2,thobe:1,thobeC:'#f1efe8',kufi:'#fff'});p.g.position.set(x,0,z);p.g.rotation.y=0;p.g.visible=false;FG[f].add(p.g);imams.push(p)}
+  for(const [x,z,f] of [[mp.cx,mp.z1-1.3,0],[gy.cx,gy.z1-1.1,0],[um.cx,um.z1-1.2,1]]){const p=makePerson({proto:2,thobe:1,thobeC:'#f1efe8',kufi:'#fff'});p.g.position.set(x,0,z);p.g.rotation.y=0;p.g.visible=false;FG[f].add(p.g);imams.push(p)}
 }
 // prayer schedule (minutes after midnight), Friday in December, Sterling VA
 const EVENTS=[
- {n:"Jumu'ah",k:'jum',start:12*60+30,khutbah:14,rak:2,gym:1,bal:1,up:1},
- {n:"Jumu'ah (2nd)",k:'jum',start:14*60,khutbah:14,rak:2,gym:1,bal:1,up:1},
+ {n:"Jumu'ah (1st)",k:'jum',start:11*60,khutbah:14,rak:2,gym:0,bal:1,up:0},
+ {n:"Jumu'ah (2nd)",k:'jum',start:12*60+30,khutbah:14,rak:2,gym:1,bal:1,up:1},
+ {n:"Jumu'ah (3rd)",k:'jum',start:14*60,khutbah:14,rak:2,gym:1,bal:1,up:1},
  {n:'Asr',k:'asr',start:15*60+5,khutbah:0,rak:4},
  {n:'Maghrib',k:'mag',start:16*60+57,khutbah:0,rak:3},
  {n:'Isha',k:'isha',start:18*60+30,khutbah:0,rak:4}];
@@ -682,7 +751,7 @@ function drawRooms(g,f,px){const lw=v=>v/px,poly=()=>{g.beginPath();FPOLY.forEac
     for(let a=c.a0;a<c.a0+c.rl;a+=.5){const q=crect(c,a,a,c.cLo,c.cHi);g.beginPath();g.moveTo(q.x0,q.z0);g.lineTo(q.x1,q.z1);g.stroke()}}
   for(const [x,z] of ELEV[f]){g.fillStyle='#4b6a8a';g.fillRect(x-1.1,z-1.1,2.2,2.2)}
   g.restore();poly();g.strokeStyle='#1d1d1d';g.lineWidth=lw(Math.max(1.5,px*.35));g.stroke();
-  for(const d of EXTDOORS){if(d[3]!=f)continue;const hz=Math.abs(d[1]-FP.z0)<.1||Math.abs(d[1]-FP.z1)<.1;g.fillStyle='#f5c518';if(hz)g.fillRect(d[0]-d[2]/2,d[1]-.5,d[2],1);else g.fillRect(d[0]-.5,d[1]-d[2]/2,1,d[2])}}
+  for(const d of EXTDOORS){if(d[3]!=f||!d[4])continue;const hz=Math.abs(d[1]-FP.z0)<.1||Math.abs(d[1]-FP.z1)<.1;g.fillStyle='#f5c518';if(hz)g.fillRect(d[0]-d[2]/2,d[1]-.5,d[2],1);else g.fillRect(d[0]-.5,d[1]-d[2]/2,1,d[2])}}
 function wtext(g,t,x,y,fs,col='#fff'){g.font=`800 ${fs}px Archivo,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(0,0,0,.75)';g.fillText(t,x+1,y+1);g.fillStyle=col;g.fillText(t,x,y)}
 function roomLabels(g,f,XY,px){for(const r of ROOMS.filter(r=>r.f==f)){const fs=clamp(px*1,9,15);if(Math.min(r.x1-r.x0,r.z1-r.z0)*px<fs*2.2)continue;const [x,y]=XY((r.x0+r.x1)/2,(r.z0+r.z1)/2);
   const words=r.n.split(' ');const lines=[];let cur='';const W=Math.max(r.x1-r.x0,r.z1-r.z0)*px*.9;g.font=`800 ${fs}px Archivo`;for(const wd of words){if(g.measureText(cur+' '+wd).width>W&&cur){lines.push(cur);cur=wd}else cur=cur?cur+' '+wd:wd}lines.push(cur);
@@ -704,7 +773,7 @@ function drawMap(){
   drawRooms(g,mapF,s);g.restore();
   roomLabels(g,mapF,mapXY,s);
   if(mapF==0)for(const z of ZONES){if(z.n=='Masjid grounds')continue;const [x,y]=mapXY(z.x,z.z);wtext(g,z.n,x,y,clamp(s*4,11,18))}
-  g.font=`700 ${clamp(s*1.3,9,14)}px Archivo`;for(const d of EXTDOORS){if(d[3]!=mapF)continue;const ox=Math.abs(d[0]-FP.x1)<.1?4.5:Math.abs(d[0]-FP.x0)<.1?-4.5:0,oz=Math.abs(d[1]-FP.z0)<.1?-2.5:0;const [x,y]=mapXY(d[0]+ox,d[1]+oz);wtext(g,d[4],x,y,clamp(s*1.3,9,14),'#f5c518')}
+  g.font=`700 ${clamp(s*1.3,9,14)}px Archivo`;for(const d of EXTDOORS){if(d[3]!=mapF||!d[4])continue;const ox=Math.abs(d[0]-FP.x1)<.1?4.5:Math.abs(d[0]-FP.x0)<.1?-4.5:0,oz=Math.abs(d[1]-FP.z0)<.1?-2.5:0;const [x,y]=mapXY(d[0]+ox,d[1]+oz);wtext(g,d[4],x,y,clamp(s*1.3,9,14),'#f5c518')}
   for(const a of ACTS){if(a.hide||(a.inn?a.f!=mapF:mapF!=0))continue;const [x,y]=mapXY(a.x,a.z);blip(g,x,y,CL[a.icon]||CL.def,Math.max(6,Math.min(9,s*1.2)),a.icon)}
   if(st.wp){const [x,y]=mapXY(st.wp.x,st.wp.z);g.globalAlpha=(st.wp.inn?st.wp.f==mapF:mapF==0)?1:.4;blip(g,x,y,CL.wp,9,'');g.globalAlpha=1}
   const p=me.g.position,on=inside()?st.floor==mapF:mapF==0;const [x,y]=mapXY(p.x,p.z);g.globalAlpha=on?1:.45;
@@ -736,6 +805,8 @@ function about(){
   $('guidePane').innerHTML=`<h3 class="big">About this map</h3>
   <p class="note">The grounds follow Loudoun County's public GIS, which is digitized from aerial imagery: the paved lots and every curbed island, the masjid and pavilion footprints, fences, sidewalks, the forest edge, the creek and its branches, neighbouring houses and 4-foot contours for the terrain. Parking stalls are laid out from the island positions, because striping is not in the county data. Trees and wildlife are species of the Loudoun piedmont in December: tulip poplar, oaks holding their brown leaves, red maple, sycamore along the creek, Virginia pine, eastern red cedar, American holly and dogwood; white-tailed deer, gray squirrels, crows, Canada geese, cardinals, mallards and a red-tailed hawk, with cottontails and a fox at dusk.</p>
   <p class="note">Inside, the main and lower levels follow the public ADAMS facility map, scaled so the gym is a full high-school court; the upper level is reconstructed from published descriptions. The building's two chamfered corners follow the county footprint. Prayers face the qibla, east-northeast. Times are representative, not official. People by Quaternius and cars by Kenney, both CC0. Unofficial fan project, not affiliated with the ADAMS Center.</p>
+  <p class="note">Ways in: the main entrance under the tall glass bay on the front lot, the old main entrance through the front wing, the accessible ramp from the back lot up to the terrace, and the basement school entrance off the sunken court. The main prayer hall runs almost the full width of the main level, as the ADAMS site and news coverage describe a large multipurpose hall; there is no dome, matching public listings.</p>
+  <p class="note">Things to do outside: kick the soccer ball into the pop-up goal by the playground, pick up litter and bin it, take photos at the photo spots (or of the deer), skip stones and feed the ducks at the creek, make friends with the masjid cat by the dumpster corral, and hold the door for people at the main entrance.</p>
   <p><button class="tab" id="newg">Restart the day</button></p>`;
   $('newg').onclick=()=>{try{localStorage.removeItem('adams-ow3')}catch(e){}location.reload()}}
 
@@ -749,7 +820,7 @@ function drawRadar(){
   const rot=(dx,dz)=>[dx*Math.cos(yaw)-dz*Math.sin(yaw),dx*Math.sin(yaw)+dz*Math.cos(yaw)];
   const fl=pin?st.floor:0;
   for(const a of ACTS){if(a.hide||(a.inn?!(pin&&a.f==fl):pin))continue;const [u,v]=rot((a.x-p.x)*s,(a.z-p.z)*s);if(Math.hypot(u,v)>88)continue;blip(rg,100+u,100+v,CL[a.icon]||CL.def,6,a.icon)}
-  const ev=curEvent();if(ev){const mp=RM('Main prayer area');let [u,v]=rot((mp.cx-p.x)*s,(mp.cz-p.z)*s);const d=Math.hypot(u,v);if(d>86){u*=86/d;v*=86/d}blip(rg,100+u,100+v,'#5fbf5f',8,'P')}
+  const ev=curEvent();if(ev){const mp=RM('Main prayer hall');let [u,v]=rot((mp.cx-p.x)*s,(mp.cz-p.z)*s);const d=Math.hypot(u,v);if(d>86){u*=86/d;v*=86/d}blip(rg,100+u,100+v,'#5fbf5f',8,'P')}
   if(st.wp){let [u,v]=rot((st.wp.x-p.x)*s,(st.wp.z-p.z)*s);const d=Math.hypot(u,v);if(d>86){u*=86/d;v*=86/d}blip(rg,100+u,100+v,CL.wp,7,'');
     if(st.wp.inn&&(!pin||st.wp.f!=st.floor)){rg.fillStyle='#fff';rg.font='800 11px Archivo';rg.textAlign='center';rg.fillText(st.wp.f>fl?'\u25B2':st.wp.f<fl?'\u25BC':'',100+u+10,100+v-8)}}
   const [nx,ny]=rot(NORTH[0]*88,NORTH[1]*88);rg.fillStyle='#000';rg.beginPath();rg.arc(100+nx,100+ny,9,0,7);rg.fill();rg.fillStyle='#fff';rg.font='800 12px Archivo';rg.textAlign='center';rg.textBaseline='middle';rg.fillText('N',100+nx,100+ny+1);
@@ -786,7 +857,7 @@ function step(){
     st.clock+=dt*SPEED;
     if(st.cup){st.cupT-=dt;if(st.cupT<=0)st.cup=null}
     const ev=curEvent(),key=ev?ev.n:'';
-    if(key&&key!=lastEvKey){lastEvKey=key;banner(ev.k=='jum'?"Jumu'ah":ev.n,ev.k=='jum'?`Khutbah at ${fmtM(ev.start)} · main prayer area, gym, balcony, upstairs`:`Iqamah at ${fmtM(ev.start)} · main prayer area`,4200);
+    if(key&&key!=lastEvKey){lastEvKey=key;banner(ev.k=='jum'?"Jumu'ah":ev.n,ev.k=='jum'?`Khutbah at ${fmtM(ev.start)} · main prayer hall${ev.gym?', gym overflow':''}${ev.up?', upstairs':''}`:`Iqamah at ${fmtM(ev.start)} · main prayer hall`,4200);
       say([['',ev.k=='jum'?'The hallways fill up. Uncles hurry from the lot, kids get shushed, rugs roll out across the gym.':'The adhan rises through the building: Allahu akbar, Allahu akbar.']])}
     if(!key)lastEvKey='';
     const ph=ev?eventPhase(ev):null;
@@ -841,8 +912,9 @@ function step(){
   wasInside=inside();
   const ins=inside(),fl=st.floor,dl=ins?Math.floor((p.y+.6)/LV):0;
   ext.visible=!ins;for(const f of FLOORS){FG[f].visible=ins&&f<=dl;if(FG[f].userData.lv!==(f==dl)){FG[f].userData.lv=(f==dl);for(const l of FG[f].userData.labels)l.visible=f==dl}}
-  indoorLight.intensity=ins?.35:0;indoorLight.position.set(p.x,p.y+6,p.z);
-  // npc AI and animation (only near the player)
+  indoorLight.intensity=ins?.35:0;indoorLight.position.set(p.x,p.y+3.4,p.z);
+  // npc AI and animation (only near the player); name tags fade out when the camera is right on top of them
+  for(const n of NPCS)if(n.lab){const w=n.g.position;n.lab.visible=(!n.inn||n.f==dl)&&Math.abs(w.x-cam.position.x)+Math.abs(w.z-cam.position.z)>4.5}
   for(const n of NPCS){const g=n.g;
     const wp=g.getWorldPosition(_a),near=Math.abs(wp.x-p.x)+Math.abs(wp.z-p.z)<70&&(n.inn?ins&&n.f<=dl:true);
     if(n.wander&&!n.talkT){const d=Math.hypot(n.tx-g.position.x,n.tz-g.position.z);
@@ -853,21 +925,26 @@ function step(){
     if(near&&n.mixer&&!n.posed)n.mixer.update(dt)}
   if(me.mixer&&!me.posed)me.mixer.update(dt);
   // cars
-  if(!paused){updateCars(dt);faunaUpdate(dt);if(waterMat){TX.water.offset.y-=dt*.05;TX.water.offset.x=Math.sin(tt*.3)*.05}SWINGS.forEach((s,i)=>s.rotation.x=Math.sin(tt*1.3+i*1.7)*(.08+.05*i))}
+  if(!paused){updateCars(dt);faunaUpdate(dt);extrasUpdate(dt);if(waterMat){TX.water.offset.y-=dt*.05;TX.water.offset.x=Math.sin(tt*.3)*.05}SWINGS.forEach((s,i)=>s.rotation.x=Math.sin(tt*1.3+i*1.7)*(.08+.05*i))}
   wpm.visible=!!st.wp&&(st.wp.inn?ins&&fl==st.wp.f:!ins);if(st.wp)wpm.position.set(st.wp.x,st.wp.inn?st.wp.f*LV:th(st.wp.x,st.wp.z),st.wp.z);wpm.userData.b.scale.y=st.wp&&st.wp.inn?.3:1;wpm.userData.b.position.y=st.wp&&st.wp.inn?1.5:5;
   lighting();
   // camera
   if(praying&&!praying.solo){cam.position.lerp(new T.Vector3(p.x+2,p.y+4.5,p.z+6),Math.min(1,dt*3));cam.lookAt(p.x,p.y+1,p.z-1)}
-  else{const tp=Math.min(1.42,pitch+(ins?.5:0)),td=(ins?10:dist)+(st.riding?2:0);
+  else{const tp=ins?Math.min(1.05,pitch+.08):Math.min(1.42,pitch),td=(ins?6.2:dist)+(st.riding?2:0);
     let tx=p.x+Math.sin(yaw)*td*Math.cos(tp),ty=p.y+1.3+td*Math.sin(tp),tz=p.z+Math.cos(yaw)*td*Math.cos(tp);
     // keep the camera out of the masjid walls and above the ground, like a GTA follow cam
     if(!ins){const hy=p.y+1.3;for(let k=1;k<=14;k++){const t=k/14,x=p.x+(tx-p.x)*t,y=hy+(ty-hy)*t,z=p.z+(tz-p.z)*t;if(inFP(x,z)&&y<2*LV+1.3){const t2=Math.max(.12,(k-1.5)/14);tx=p.x+(tx-p.x)*t2;ty=hy+(ty-hy)*t2;tz=p.z+(tz-p.z)*t2;break}}ty=Math.max(ty,terr(tx,tz)+.6)}
+    else{const base=dl*LV,hy=p.y+1.3,inV=(x,z)=>dl==0&&VOIDS.some(v=>x>v.x0&&x<v.x1&&z>v.z0&&z<v.z1);
+      const walls=SOL[dl]||[],nw=CAMN[dl]||0,hit=(x,z)=>{if(!inFP(x,z))return true;for(let i=0;i<nw;i++){const b=walls[i];if((b[1]-b[0]<.5||b[3]-b[2]<.5)&&x>b[0]-.12&&x<b[1]+.12&&z>b[2]-.12&&z<b[3]+.12)return true}return false};
+      const cap=base+(inV(tx,tz)&&inV(p.x,p.z)?2*LV-.8:LV-.62);ty=Math.min(ty,Math.max(cap,hy+.35));const LN=LINT[dl]||[];
+      for(let k=1;k<=18;k++){const t=k/18,x=p.x+(tx-p.x)*t,z=p.z+(tz-p.z)*t,y=hy+(ty-hy)*t-base;if(hit(x,z)||(y>-9&&LN.some(b=>x>b[0]-.1&&x<b[1]+.1&&z>b[2]-.1&&z<b[3]+.1))){const t2=Math.max(.1,(k-1.6)/18);tx=p.x+(tx-p.x)*t2;ty=hy+(ty-hy)*t2;tz=p.z+(tz-p.z)*t2;break}}
+      {const hd=Math.hypot(tx-p.x,tz-p.z);if(hd<2.4)ty=Math.max(ty,Math.min(Math.max(cap,hy+.35),hy+.5+(2.4-hd)*1.1))}}
     const k=Math.min(1,dt*8);cam.position.x+=(tx-cam.position.x)*k;cam.position.y+=(ty-cam.position.y)*k;cam.position.z+=(tz-cam.position.z)*k;cam.lookAt(p.x,p.y+1.3,p.z)}
   sun.position.set(p.x-30,p.y+70,p.z+40);sun.target.position.set(p.x,p.y,p.z);
   $('time').textContent=fmt(st.clock);
   const ce=curEvent();$('next').textContent=ce?`${ce.n} in progress`:'';
   $('money').textContent='$'+st.money.toFixed(2);
-  $('status').textContent=[st.shoes?'':'Socks only',st.cup?st.cup:''].filter(Boolean).join(' · ');
+  $('status').textContent=[st.shoes?'':'Socks only',st.cup?st.cup:'',st.litter?'Trash bag: '+st.litter:'',st.photos?'Photos: '+st.photos:''].filter(Boolean).join(' · ');
   const sN=Math.floor(heat);$('stars').innerHTML=heat>.15?'<b>'+'\u2605'.repeat(sN)+'</b>'+'\u2606'.repeat(5-sN)+'<small>Aunty alert</small>':'';
   $('floorTag').textContent=ins?(onStair?'Stairs':FLOORNAME[fl]):'Outside';
   drawRadar();
