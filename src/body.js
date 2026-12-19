@@ -48,16 +48,15 @@ const RP=[
  [0,'Qurtuba room',871,964,446,546,'carpet2',[[871,496,40]]],
  [0,'Operations breakroom',871,964,556,618,'office',[[871,587,30,1]]],
  [0,'Security office',871,964,655,700,'office',[[871,680,34,1]]],
- [0,'Hall foyer',379,691,801,886,'tile',[[520,801,70],[420,801,70],[691,850,56],[448,886,44]]],
+ [0,'Old lobby',379,691,801,886,'tile',[[520,801,70],[420,801,70],[691,850,56],[448,886,44]]],
  [1,"Imam's office",234,330,200,262,'office',[[282,262,30]]],
  [1,'Board room',345,500,200,262,'office',[[420,262,40]]],
  [1,'Administration',505,610,200,262,'office',[[560,262,36]]],
  [1,"Sisters' restroom",645,695,200,262,'wet',[[670,262,30,1]]],
  [1,"Brothers' restroom & wudu",700,782,200,262,'wet',[[741,262,30]]],
- [1,'Upstairs musallah',258,538,283,560,'carpet',[[400,283,60],[258,300,40]]],
- [1,'Library',258,538,560,767,'lib',[[258,660,40],[400,767,46]]],
- [1,"Sisters' Qur'an class",871,964,284,437,'class',[[871,360,40,1]]],
- [1,'Youth lounge',871,964,446,618,'lounge',[[871,530,40]]],
+ [1,'Balcony',427,538,283,579,'carpet',[[480,283,50]]],
+ [1,'Library',427,538,579,767,'lib',[[480,767,46]]],
+ [1,'Old musalla',871,964,284,618,'carpet',[[871,330,40],[871,570,40]]],
  [1,'Conference room',871,964,655,700,'office',[[871,680,34]]],
  [-1,'Classroom 1',404,488,220,297,'class',[[446,297,30]]],
  [-1,'Classroom 2',488,596,220,297,'class',[[542,297,30]]],
@@ -66,16 +65,15 @@ const RP=[
  [-1,'Classroom 5',427,595,384,552,'class',[[511,384,30]]],
  [-1,'Classroom 6',595,763,384,552,'class',[[679,384,30]]],
  [-1,'Classroom 7',763,932,384,552,'class',[[792,384,30]]],
- [-1,'Classroom 8',427,595,552,773,'class',[[427,660,30]]],
- [-1,'Classroom 9',595,763,552,720,'class',[[740,720,30]]],
- [-1,'Classroom 10',763,932,552,720,'class',[[860,720,30]]],
- [-1,'Classroom 11',273,391,333,480,'class',[[391,406,30]]],
- [-1,'Classroom 12',273,391,480,627,'class',[[391,553,30]]],
- [-1,'Classroom 13',273,391,627,773,'class',[[391,700,30]]],
+ [-1,'Community hall',427,763,552,720,'hall',[[427,660,50],[740,720,50],[520,720,50]]],
+ [-1,'Classroom 8',763,932,552,720,'class',[[860,720,30]]],
+ [-1,'Classroom 9',273,391,333,480,'class',[[391,406,30]]],
+ [-1,'Classroom 10',273,391,480,627,'class',[[391,553,30]]],
+ [-1,'Classroom 11',273,391,627,773,'class',[[391,700,30]]],
  [-1,"School boys' restroom",543,593,323,381,'wet',[[568,323,26]]],
  [-1,"School girls' restroom",651,701,323,381,'wet',[[676,323,26,1]]],
  [-1,'Engineering room',878,972,670,705,'store',[[878,690,26,1]]],
- [-1,'Community hall',380,709,860,918,'hall',[[545,860,80]]],
+ [-1,'Multipurpose room',380,709,860,918,'hall',[[545,860,80]]],
  [-1,'Kitchen',714,764,869,927,'kitchen',[[739,869,30]]],
  [-1,'Janitor room',768,818,869,927,'store',[[793,869,26,1]]],
  [-1,"Sisters' restroom",822,870,869,927,'wet',[[846,869,26,1]]],
@@ -89,7 +87,7 @@ const P=(px,py,f=0)=>[gx(py+SHIFT[f]),gz(px)];
 const FD=[17.7,-10.8];
 const EXTDOORS=[[...P(778,922),120*K,0,'Main entrance'],[...P(974,245),50*K,0,'Accessible entrance (ramp)'],[...P(759,140),76*K,-1,'Basement entrance (school)'],[28.68,9.7,50*K,0,'Old main entrance'],[FP.x1,9.7,50*K,0,'']];
 // open-to-below areas on the upper level: the gym (double height) and the atrium over the lobby and main prayer area
-const VOIDS=[{n:'Open to the gym below',x0:gx(281),x1:gx(735),z0:gz(782),z1:gz(538)},{n:'Open to the lobby below',x0:gx(801),x1:FP.x1-.3,z0:gz(840),z1:gz(379)}];
+const VOIDS=[{n:'Open to the gym below',x0:gx(281),x1:gx(735),z0:gz(782),z1:gz(538)},{n:'Open to the lobby below',x0:gx(801),x1:FP.x1-.3,z0:gz(840),z1:gz(379)},{n:'Open to the musalla below',x0:gx(283),x1:gx(767),z0:gz(427),z1:gz(258)}];
 // stair cores: switchback stairs, two flights per level
 const CORES=[
  {n:'East stairs',ax:'x',a0:12.6,rl:3.6,ll:2.2,s1:[-22.6,-19.85],s2:[-19.65,-16.9],f0:-1,f1:1},
@@ -254,6 +252,22 @@ tm('masjid',buildMasjidExterior);
 
 // --- interiors, one group per level ---
 const wallI='#efe6d1';
+// interior finishes, mapped in world space so tiles and planks keep a real-world size in every room
+const FIN=(()=>{const sp=(g,w,h,n,a,d=1.5)=>{for(let i=0;i<n;i++){g.fillStyle=Math.random()<.5?`rgba(255,255,255,${a})`:`rgba(0,0,0,${a})`;g.fillRect(Math.random()*w,Math.random()*h,d,d)}};
+  const rep=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;return t};
+  const tile=(base,grout,n,vr,gw=2)=>rep(tex(256,256,(g,w,h)=>{const s_=w/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const v=(Math.random()-.5)*vr;g.fillStyle=base;g.fillRect(i*s_,j*s_,s_,s_);g.fillStyle=v>0?`rgba(255,255,255,${v})`:`rgba(0,0,0,${-v})`;g.fillRect(i*s_,j*s_,s_,s_)}sp(g,w,h,2600,.045);g.strokeStyle=grout;g.lineWidth=gw;for(let k=0;k<=n;k++){g.beginPath();g.moveTo(k*s_,0);g.lineTo(k*s_,h);g.moveTo(0,k*s_);g.lineTo(w,k*s_);g.stroke()}}));
+  const plank=(base,n)=>rep(tex(256,256,(g,w,h)=>{const s_=h/n;for(let j=0;j<n;j++){const off=(j*97)%w;for(const [x0,x1] of [[off-w,off],[off,off+w]]){const v=(Math.random()-.5)*.2;g.fillStyle=base;g.fillRect(x0,j*s_,x1-x0,s_);g.fillStyle=v>0?`rgba(255,220,170,${v})`:`rgba(40,20,0,${-v})`;g.fillRect(x0,j*s_,x1-x0,s_);g.fillStyle='rgba(30,15,5,.5)';g.fillRect(x0,j*s_,1.5,s_)}
+    for(let k=0;k<12;k++){g.strokeStyle=`rgba(60,30,10,${.05+Math.random()*.09})`;g.beginPath();const y=j*s_+Math.random()*s_;g.moveTo(0,y);g.bezierCurveTo(w/3,y+3,w*2/3,y-3,w,y);g.stroke()}g.fillStyle='rgba(30,15,5,.45)';g.fillRect(0,j*s_,w,1.2)}}));
+  const ctile=base=>rep(tex(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);sp(g,w,h,11000,.07,1.2);for(let i=0;i<2;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'rgba(255,255,255,.04)':'rgba(0,0,0,.04)';g.fillRect(i*128,j*128,128,128)}g.strokeStyle='rgba(0,0,0,.2)';g.lineWidth=1;g.strokeRect(0,0,128,128);g.strokeRect(128,128,128,128)}));
+  const conc=rep(tex(256,256,(g,w,h)=>{g.fillStyle='#9d9a93';g.fillRect(0,0,w,h);sp(g,w,h,7000,.05,2);for(let i=0;i<30;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*.04})`;g.beginPath();g.arc(Math.random()*w,Math.random()*h,10+Math.random()*30,0,7);g.fill()}}));
+  const wallT=rep(tex(256,512,(g,w,h)=>{g.fillStyle='#f1e9d6';g.fillRect(0,0,w,h);sp(g,w,h,9000,.022,1.3);const gr=g.createLinearGradient(0,h*.72,0,h);gr.addColorStop(0,'rgba(120,100,70,0)');gr.addColorStop(1,'rgba(120,100,70,.16)');g.fillStyle=gr;g.fillRect(0,h*.72,w,h*.28);
+    for(let i=0;i<26;i++){g.strokeStyle=`rgba(90,80,60,${.03+Math.random()*.05})`;g.beginPath();const x=Math.random()*w,y=h-Math.random()*h*.2;g.moveTo(x,y);g.lineTo(x+10+Math.random()*30,y+(Math.random()-.5)*4);g.stroke()}g.fillStyle='rgba(255,255,255,.06)';g.fillRect(0,0,w,h*.06)}));
+  const woodT=rep(tex(128,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<70;i++){g.strokeStyle=`rgba(0,0,0,${.05+Math.random()*.16})`;g.lineWidth=.6+Math.random()*1.6;g.beginPath();const x=Math.random()*w;g.moveTo(x,0);g.bezierCurveTo(x+6,h/3,x-6,h*2/3,x+(Math.random()-.5)*8,h);g.stroke()}}));
+  const wm=(t,s_)=>worldUVMat(t,1/s_,1/s_,'#b4b1a9');
+  const wall=worldUVMat(wallT,1/2.2,1/LV);MC['#efe6d1']=MC['#e4d8bd']=wall;
+  for(const c of ['#6b4a33','#5b3b26','#4a3020','#a9865c','#8a6a48'])MC[c]=new T.MeshLambertMaterial({color:c,map:woodT});
+  return {slab:wm(tile('#ddd6c7','#b3ac9d',2,.05),1.22),tile:wm(tile('#d9d2c2','#aaa394',2,.07),1.22),wet:wm(tile('#bccbd0','#8c999e',4,.09),1.2),kitchen:wm(tile('#a9624c','#6e3f31',4,.12,3),.8),cafe:wm(plank('#8f6240',6),1.3),class:wm(tile('#d8d1bd','#c3bca8',4,.11,1),1.22),
+    office:wm(ctile('#7c8088'),1),lounge:wm(ctile('#5e5370'),1),store:wm(conc,3),hall:wm(tile('#d2c8b1','#b9af97',4,.13,1),1.22),lib:wm(ctile('#8c6f52'),1)}})();
 const carpetT=tex(256,168,(g,w,h)=>{g.fillStyle='#1b5644';g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){g.fillStyle=Math.random()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.05)';g.fillRect(Math.random()*w,Math.random()*h,2,1)}
   g.fillStyle='#c9a64a';g.fillRect(0,h-7,w,5);g.fillStyle='#8a2f3a';g.fillRect(0,h-2,w,2);
   for(let k=0;k<2;k++){const x0=k*128+12,x1=k*128+116,cx=(x0+x1)/2;g.strokeStyle='#c9a64a';g.lineWidth=3;g.fillStyle='#226a52';
@@ -268,11 +282,11 @@ for(const f of FLOORS){
   const sh=new T.Shape(FPOLY.map(q=>new T.Vector2(q[0],-q[1])));
   const holes=[];for(const c of CORES)if(f>c.f0&&f<=c.f1)holes.push(crect(c,c.a0,c.aE,c.cLo,c.cHi));if(f==1)holes.push(...VOIDS);
   for(const r of holes){const hp=new T.Path();hp.moveTo(r.x0,-r.z0);hp.lineTo(r.x0,-r.z1);hp.lineTo(r.x1,-r.z1);hp.lineTo(r.x1,-r.z0);hp.lineTo(r.x0,-r.z0);sh.holes.push(hp)}
-  const slab=new T.Mesh(new T.ShapeGeometry(sh),M(f==-1?'#c9b48c':f==0?'#d9c9a2':'#d4c4a0'));slab.rotation.x=-Math.PI/2;slab.position.y=.01;slab.receiveShadow=true;G.add(slab);
+  const slab=new T.Mesh(new T.ShapeGeometry(sh),FIN.slab);slab.rotation.x=-Math.PI/2;slab.position.y=.01;slab.receiveShadow=true;G.add(slab);
   if(f==1)for(const v of VOIDS){solR(1,{x0:v.x0-.05,x1:v.x1+.05,z0:v.z0-.05,z1:v.z1+.05});
     const rl=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0);const m=box(x1==x0?.08:L,1,z1==z0?.08:L,'#b9a27a',(x0+x1)/2,.5,(z0+z1)/2,G);box(x1==x0?.14:L,.08,z1==z0?.14:L,'#6b4a33',(x0+x1)/2,1.04,(z0+z1)/2,G);return m};
     rl(v.x0,v.z0,v.x1,v.z0);rl(v.x0,v.z1,v.x1,v.z1);rl(v.x0,v.z0,v.x0,v.z1);rl(v.x1,v.z0,v.x1,v.z1);
-    const vl=label(v.n,'#333','#fff',.55);vl.position.set((v.x0+v.x1)/2,1.8,(v.z0+v.z1)/2);G.add(vl)}
+}
   if(f==1){const gv=VOIDS[0];sol(1,gv.x0,gv.x1,gv.z1,gz(538)+.05)}
   // outer walls inside, with this level's entrances
   for(const [o,c,a,b] of edges){const gaps=doorGaps(o,c,EXTDOORS.filter(d=>d[3]==f));let cur=a;const pcs=[];for(const [g1,g2] of gaps){pcs.push([cur,g1]);cur=g2;const cs=clipSpan(o,c,g1,g2);if(cs){const L=cs[1]-cs[0],m=(cs[0]+cs[1])/2;if(o=='h'){box(L,.85,.3,'#e4d8bd',m,3.625,c,G);LINT[f].push([cs[0],cs[1],c-.2,c+.2])}else{box(.3,.85,L,'#e4d8bd',c,3.625,m,G);LINT[f].push([c-.2,c+.2,cs[0],cs[1]])}}}pcs.push([cur,b]);
@@ -280,7 +294,7 @@ for(const f of FLOORS){
       if(o=='h'){box(L,4.05,.3,'#e4d8bd',m,2.025,c,G);sol(f,p1,p2,c-.2,c+.2)}else{box(.3,4.05,L,'#e4d8bd',c,2.025,m,G);sol(f,c-.2,c+.2,p1,p2)}}}
   for(const k of ['w','e']){const [a,b]=CHP[k];const L=Math.hypot(b[0]-a[0],b[1]-a[1]),ang=Math.atan2(b[0]-a[0],b[1]-a[1]);const m=new T.Mesh(BG,M('#e4d8bd'));m.scale.set(.3,4.05,L);m.rotation.y=ang;m.position.set((a[0]+b[0])/2,2.025,(a[1]+b[1])/2);G.add(m);obs((a[0]+b[0])/2,(a[1]+b[1])/2,ang,L/2,.2,OBSI[f])}
   if(f==0){const W=GEO.bldx[0],dz=9.7,hw=1.6;
-    const sh=new T.Shape(W.map(q=>new T.Vector2(q[0],-q[1])));const fl=new T.Mesh(new T.ShapeGeometry(sh),M('#d6d0c3'));fl.rotation.x=-Math.PI/2;fl.position.y=.015;G.add(fl);
+    const sh=new T.Shape(W.map(q=>new T.Vector2(q[0],-q[1])));const fl=new T.Mesh(new T.ShapeGeometry(sh),FIN.tile);fl.rotation.x=-Math.PI/2;fl.position.y=.015;G.add(fl);
     const ch=new T.Shape(W.map(q=>new T.Vector2(q[0],q[1])));const cg=new T.ShapeGeometry(ch);cg.rotateX(Math.PI/2);const cm=new T.Mesh(cg,M('#f2f0ea'));cm.position.y=LV-.3;G.add(cm);
     const seg=(ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az);if(L<.05)return;const a=Math.atan2(bx-ax,bz-az),m=new T.Mesh(BG,M('#efe6d1'));m.scale.set(.3,4.05,L);m.rotation.y=a;m.position.set((ax+bx)/2,2.025,(az+bz)/2);G.add(m);obs((ax+bx)/2,(az+bz)/2,a,L/2,.18,OBSI[0])};
     for(let i=0;i<W.length;i++){const a=W[i],b=W[(i+1)%W.length];if(Math.abs(a[0]-FP.x1)<.15&&Math.abs(b[0]-FP.x1)<.15)continue;
@@ -292,13 +306,13 @@ for(const f of FLOORS){
     else if(r.k=='gym')mat=new T.MeshLambertMaterial({map:tex(600,320,(g,W,Hh)=>{g.fillStyle='#c98f53';g.fillRect(0,0,W,Hh);g.strokeStyle='rgba(120,70,30,.35)';for(let y=0;y<Hh;y+=6){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
       g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(14,14,W-28,Hh-28);g.beginPath();g.moveTo(W/2,14);g.lineTo(W/2,Hh-14);g.stroke();g.beginPath();g.arc(W/2,Hh/2,36,0,7);g.stroke();
       g.fillStyle='rgba(47,102,86,.6)';g.fillRect(14,Hh/2-48,96,96);g.fillRect(W-110,Hh/2-48,96,96);g.strokeRect(14,Hh/2-48,96,96);g.strokeRect(W-110,Hh/2-48,96,96)})});
-    else mat=M(kinds[r.k]||'#ccc');
+    else mat=FIN[r.k]||M(kinds[r.k]||'#ccc');
     const cr=clipRect(r.x0,r.x1,r.z0,r.z1);if(!cr)continue;
     if(cr.length==4&&cr.every(q=>[r.x0,r.x1].includes(q[0])&&[r.z0,r.z1].includes(q[1]))){const fl=new T.Mesh(new T.PlaneGeometry(w,d),mat);fl.rotation.x=-Math.PI/2;fl.position.set(cx,.02,cz);G.add(fl)}
     else{const g=new T.ShapeGeometry(new T.Shape(cr.map(q=>new T.Vector2(q[0],-q[1]))));const uv=g.attributes.uv,pa=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(pa.getX(i)-r.x0)/w,(pa.getY(i)+r.z1)/d);g.rotateX(-Math.PI/2);const fl=new T.Mesh(g,mat);fl.position.y=.02;G.add(fl)}
     const E=[['h',r.z0,r.x0,r.x1],['h',r.z1,r.x0,r.x1],['v',r.x0,r.z0,r.z1],['v',r.x1,r.z0,r.z1]];
     const wh=r.n=='Gym'?LV+1:4.05;
-    for(const [o,c,a,b] of E){
+    for(const [o,c,a,b] of E){if(r.n=='Balcony'&&o=='h'&&c==r.z1)continue;
       const gaps=doors.filter(dd=>o=='h'?Math.abs(dd.z-c)<.05&&dd.x>a&&dd.x<b:Math.abs(dd.x-c)<.05&&dd.z>a&&dd.z<b).map(dd=>[(o=='h'?dd.x:dd.z)-dd.w/2,(o=='h'?dd.x:dd.z)+dd.w/2,dd.lock]).sort((p,q)=>p[0]-q[0]);
       let cur=a;const pcs=[];for(const [g1,g2,lk] of gaps){pcs.push([cur,g1]);if(lk)pcs.push([g1,g2,1]);else{const cs=clipSpan(o,c,g1,g2);if(cs){const L=cs[1]-cs[0],m=(cs[0]+cs[1])/2,lh=wh-2.75;if(o=='h'){box(L,lh,.3,wallI,m,2.75+lh/2,c,G);LINT[f].push([cs[0],cs[1],c-.15,c+.15])}else{box(.3,lh,L,wallI,c,2.75+lh/2,m,G);LINT[f].push([c-.15,c+.15,cs[0],cs[1]])}if(o=='h')box(L+.2,.08,.34,'#2f6656',m,2.75,c,G);else box(.34,.08,L+.2,'#2f6656',c,2.75,m,G)}}cur=g2}pcs.push([cur,b]);
       for(const [q1,q2,lk] of pcs){const cs=clipSpan(o,c,q1,q2);if(!cs)continue;const [p1,p2]=cs;if(p2-p1<.05)continue;const L=p2-p1,m=(p1+p2)/2;const col=lk?'#6b4a33':wallI,h=lk?2.6:wh;
@@ -322,7 +336,7 @@ for(const f of FLOORS){
     const im=new T.InstancedMesh(pg,panelM,pts.length);const mm=new T.Matrix4();pts.forEach(([x,z],i)=>{mm.makeTranslation(x,CH-.012,z);im.setMatrixAt(i,mm)});FG[f].add(im)}
   // double-height spaces: a high ceiling and a fascia where the upper floor stops
   for(const v of VOIDS){const w=v.x1-v.x0,d=v.z1-v.z0,g=new T.PlaneGeometry(w,d);g.rotateX(Math.PI/2);const m=new T.Mesh(g,cm);m.position.set((v.x0+v.x1)/2,HIGH,(v.z0+v.z1)/2);FG[0].add(m);
-    const fh=HIGH-CH,fy=CH+fh/2;box(w,fh,.2,wallI,(v.x0+v.x1)/2,fy,v.z0,FG[0]);box(w,fh,.2,wallI,(v.x0+v.x1)/2,fy,v.z1,FG[0]);box(.2,fh,d,wallI,v.x0,fy,(v.z0+v.z1)/2,FG[0]);box(.2,fh,d,wallI,v.x1,fy,(v.z0+v.z1)/2,FG[0]);
+    const fh=LV+.03-CH,fy=CH+fh/2;box(w,fh,.2,wallI,(v.x0+v.x1)/2,fy,v.z0,FG[0]);box(w,fh,.2,wallI,(v.x0+v.x1)/2,fy,v.z1,FG[0]);box(.2,fh,d,wallI,v.x0,fy,(v.z0+v.z1)/2,FG[0]);box(.2,fh,d,wallI,v.x1,fy,(v.z0+v.z1)/2,FG[0]);
     for(let x=v.x0+2;x<v.x1-1;x+=4)for(let z=v.z0+2;z<v.z1-1;z+=4){const pl=new T.Mesh(new T.CylinderGeometry(.35,.22,.25,12),panelM);pl.position.set(x,HIGH-1.4,z);FG[0].add(pl);box(.02,1.15,.02,'#333',x,HIGH-.6,z,FG[0])}}
 }
 // --- stairwell shafts: with the floor above hidden, the hole in the ceiling over each stair needs its own inward-facing walls and a cap
@@ -442,9 +456,9 @@ function furnish(){
  for(let i=0;i<7;i++){const x=mpa.x0+2.5+i*((mpa.w-5)/6);fb(0,3.4,1.05,.08,new T.MeshLambertMaterial({color:'#8a6a48'}),x,.52,mpa.z0+4.5);box(3.4,.05,.12,'#c9a64a',x,1.06,mpa.z0+4.5,FG[0])}
  // pendant rings
  for(let i=0;i<3;i++){const x=mpa.x0+mpa.w*(i+1)/4;const ring=new T.Mesh(new T.TorusGeometry(1.1,.06,6,28),new T.MeshBasicMaterial({color:'#fff2cf'}));ring.rotation.x=Math.PI/2;ring.position.set(x,3.35,mpa.cz+1);FG[0].add(ring);
-   const brass=new T.Mesh(new T.TorusGeometry(1.16,.03,4,28),M('#b08a3a'));brass.rotation.x=Math.PI/2;brass.position.set(x,3.38,mpa.cz+1);FG[0].add(brass);for(let k=0;k<3;k++){const a=k*2.09;box(.015,.7,.015,'#333',x+Math.cos(a)*1.1,3.75,mpa.cz+1+Math.sin(a)*1.1,FG[0])}}
+   const brass=new T.Mesh(new T.TorusGeometry(1.16,.03,4,28),M('#b08a3a'));brass.rotation.x=Math.PI/2;brass.position.set(x,3.38,mpa.cz+1);FG[0].add(brass);for(let k=0;k<3;k++){const a=k*2.09;box(.015,5.1,.015,'#333',x+Math.cos(a)*1.1,5.95,mpa.cz+1+Math.sin(a)*1.1,FG[0])}}
  act({x:mpa.cx,z:mpa.cz+2,r:5,name:'Main prayer hall',verb:prayVerb('main'),fn:()=>prayHere('main'),icon:'P'});
- {const um=RM('Upstairs musallah',1);act({f:1,x:um.x0+3.2,z:um.z0+2.2,r:2.2,name:'Qur\u2019an circle',verb:()=>'listen to the kids recite',fn:()=>sitRead('A dozen kids rock gently over their rehal stands, reciting Surah Al-Mulk together. The teacher corrects one makhraj, then smiles.'),icon:'Q'});
+ {const um=RM('Old musalla',1);act({f:1,x:um.x0+3.2,z:um.z0+2.2,r:2.2,name:'Qur\u2019an circle',verb:()=>'listen to the kids recite',fn:()=>sitRead('A dozen kids rock gently over their rehal stands, reciting Surah Al-Mulk together. The teacher corrects one makhraj, then smiles.'),icon:'Q'});
  for(let i=0;i<3;i++)for(let j=0;j<2;j++)fb(1,.5,.3,.4,'#6b4a33',um.x0+2+i*1.3,.15,um.z0+1.6+j*1.4)}
  // old entrance vestibule (the front wing): a community photo wall, a bench and a shoe rack by the door
  {const pw=new T.Mesh(new T.PlaneGeometry(3.4,1.5),new T.MeshLambertMaterial({map:tex(512,224,(g,w,h)=>{g.fillStyle='#5b3b26';g.fillRect(0,0,w,h);const r=seeded(5);for(let i=0;i<10;i++){const x=14+(i%5)*99,y=14+Math.floor(i/5)*104;g.fillStyle='#f4efe4';g.fillRect(x,y,88,92);
@@ -452,8 +466,14 @@ function furnish(){
   pw.rotation.y=Math.PI;pw.position.set(26.4,1.8,14.05);FG[0].add(pw);act({x:26.4,z:12.9,r:1.6,name:'Community photo wall',verb:()=>'look at the old photos',fn:()=>sitRead(pick(['Faded snapshots: a fundraising dinner with folding tables, a groundbreaking with shovels, kids in kufis who are now the uncles in the parking lot.','A photo of the very first Eid prayer in this building. The carpet was brown back then. Everybody is smiling anyway.','Volunteers in matching shirts after a food drive, boxes stacked to the ceiling behind them.'])),icon:'i'})}
  fb(0,.5,.45,2.4,'#6b4a33',24.75,.23,7.4);racks(0,27.95,6.3,1.4,false);shoeAct(0,27,6.3,'Shoe rack (old main entrance)',1);
  // hall foyer: benches, shoe cubbies on both walls, a coat rack
- const hf=RM('Hall foyer');racks(0,hf.x0+.6,hf.cz-3,3.4,false);racks(0,hf.x0+.6,hf.cz+5.4,2.6,false);shoeAct(0,hf.x0+1.5,hf.cz-3,'Shoe cubbies (prayer hall)');
- fb(0,.45,.45,3,'#6b4a33',hf.x1-.5,.23,hf.cz+1);for(let i=0;i<5;i++)box(.06,1.6,.06,'#333',hf.x1-.4,1.4,hf.cz-1.5+i*.5,FG[0]);
+ const hf=RM('Old lobby');racks(0,hf.x0+.6,hf.cz-3,3.4,false);racks(0,hf.x0+.6,hf.cz+5.4,2.6,false);shoeAct(0,hf.x0+1.5,hf.cz-3,'Shoe cubbies (prayer hall)');
+ fb(0,.45,.45,3,'#6b4a33',hf.x1-.5,.23,hf.cz+1);
+ // old lobby: bulletin board, a welcome table with a donation box, and two planters
+ {const bb=new T.Mesh(new T.PlaneGeometry(3,1.5),new T.MeshLambertMaterial({map:tex(384,192,(g,w,h)=>{g.fillStyle='#a8825a';g.fillRect(0,0,w,h);for(let i=0;i<900;i++){g.fillStyle=`rgba(60,40,20,${Math.random()*.25})`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}const r=seeded(11);
+   for(let i=0;i<11;i++){const x=10+(i%6)*62+r()*8,y=10+Math.floor(i/6)*90+r()*10;g.save();g.translate(x+26,y+36);g.rotate((r()-.5)*.12);g.fillStyle=['#fff','#fdf3c4','#d9ecff','#e3f5d8','#ffe0e0'][i%5];g.fillRect(-26,-36,52,72);g.fillStyle='#2f6656';g.fillRect(-21,-30,42,9);g.fillStyle='rgba(0,0,0,.35)';for(let k=0;k<6;k++)g.fillRect(-21,-14+k*8,30+r()*12,2);g.fillStyle='#c0392b';g.beginPath();g.arc(0,-33,2.5,0,7);g.fill();g.restore()}g.strokeStyle='#5b3b26';g.lineWidth=8;g.strokeRect(0,0,w,h)})}));
+  bb.rotation.y=Math.PI;bb.position.set(hf.cx,1.75,hf.z1-.17);FG[0].add(bb);act({x:hf.cx,z:hf.z1-1.3,r:1.6,name:'Bulletin board',verb:()=>'read the flyers',fn:()=>say([['',pick(['Weekend school registration, a blood drive, a hiking trip for the youth, and a hand-written note: "Found: one grey kufi."','Tutoring on Tuesdays. Food pantry on Saturdays. Someone is selling a minivan.','Janazah guidelines, a seerah class, and a sign-up sheet for iftar hosting with only two slots left.'])]]),icon:'i'});
+  fb(0,.6,.8,1.6,'#5b3b26',hf.x1-.5,.4,hf.cz-3.4);box(.34,.3,.34,'#2f6656',hf.x1-.5,.95,hf.cz-3.4,FG[0]);box(.2,.02,.04,'#111',hf.x1-.5,1.11,hf.cz-3.4,FG[0]);
+  for(const z of [hf.z0+.6,hf.z1-.6]){const pot=new T.Mesh(new T.CylinderGeometry(.26,.2,.5,12),M('#7a4a34'));pot.position.set(hf.x1-.5,.25,z);FG[0].add(pot);for(let k=0;k<7;k++){const lf=new T.Mesh(new T.ConeGeometry(.09,.9,5),M('#2f7a45'));lf.position.set(hf.x1-.5+Math.cos(k)*.12,.9,z+Math.sin(k)*.12);lf.rotation.set(Math.sin(k)*.5,0,Math.cos(k)*.5);FG[0].add(lf)}}}for(let i=0;i<5;i++)box(.06,1.6,.06,'#333',hf.x1-.4,1.4,hf.cz-1.5+i*.5,FG[0]);
  // gym: hoops at both ends, rolled rugs for Jumu'ah overflow
  const gy=RM('Gym');
  for(const x of [gy.x0+.5,gy.x1-.5]){const s=x<0?1:-1;box(.2,4.4,.2,'#777',x,2.2,gy.cz,FG[0]);box(.12,1.2,1.8,'#fff',x+s*.4,3.7,gy.cz,FG[0]);const rr=new T.Mesh(new T.TorusGeometry(.32,.04,6,14),M('#e25b26'));rr.rotation.x=Math.PI/2;rr.position.set(x+s*.85,3.1,gy.cz);FG[0].add(rr)}
@@ -484,19 +504,20 @@ function furnish(){
  box(.08,1.4,2.6,'#fafafa',qr.x1-.15,1.6,qr.cz,FG[0]);
  act({x:qr.cx,z:qr.cz,r:2.2,name:'Qurtuba halaqa',verb:()=>'join the halaqa',fn:halaqa,icon:'H'});
  /* ---------- UPPER LEVEL ---------- */
- const um=RM('Upstairs musallah',1),ux=um.cx;
+ const um=RM('Old musalla',1),ux=um.cx;
  box(2.4,3.1,.3,'#d4b25a',ux,1.55,um.z1-.2,FG[1]);box(1.7,2.3,.32,'#1d4a3a',ux,1.2,um.z1-.22,FG[1]);
  fb(1,.5,1.8,3,'#5b3b26',um.x0+.4,.9,um.cz);
- act({f:1,x:ux,z:um.cz,r:3,name:'Upstairs musallah (daily prayers)',verb:prayVerb('up'),fn:()=>prayHere('up'),icon:'P'});
- const lb=RM('Library',1);for(let i=0;i<4;i++)fb(1,.6,2.1,6,'#6b4a33',lb.x0+1.4+i*2.2,1.05,lb.cz-3);
- for(let i=0;i<4;i++)for(let j=0;j<12;j++)box(.65,.28,.45,['#b33','#36a','#2a7','#ca3'][(i+j)%4],lb.x0+1.4+i*2.2,.45+(j%4)*.48,lb.cz-5.4+(j>>2)*2,FG[1]);
- fb(1,3.4,.75,1.6,'#a9865c',lb.cx,.37,lb.cz+4);fb(1,1,1,2.6,'#5b3b26',lb.x1-1.2,.5,lb.cz+1);
- act({f:1,x:lb.cx,z:lb.cz+2.6,name:'Library',verb:()=>'pick a book and read',fn:()=>sitRead(pick(['A seerah for young readers. You get to the hijrah and lose track of time.','"Reclaim Your Heart." Somebody has underlined half of it.','A thick book on the history of Andalusia. The maps are the best part.'])),icon:'L'});
+ act({f:1,x:ux,z:um.cz,r:3,name:'Old musalla',verb:prayVerb('up'),fn:()=>prayHere('up'),icon:'P'});
+ const lb=RM('Library',1);for(let i=0;i<4;i++)fb(1,.6,2.1,2.6,'#6b4a33',lb.x0+1.4+i*2.2,1.05,lb.cz-1.7);
+ for(let i=0;i<4;i++)for(let j=0;j<12;j++)box(.65,.28,.45,['#b33','#36a','#2a7','#ca3'][(i+j)%4],lb.x0+1.4+i*2.2,.45+(j%4)*.48,lb.cz-2.6+(j>>2)*.9,FG[1]);
+ fb(1,3.4,.75,1.4,'#a9865c',lb.cx,.37,lb.cz+2.2);fb(1,1,1,2.6,'#5b3b26',lb.x1-1.2,.5,lb.cz+1);
+ act({f:1,x:lb.cx,z:lb.cz+1,name:'Library',verb:()=>'pick a book and read',fn:()=>sitRead(pick(['A seerah for young readers. You get to the hijrah and lose track of time.','"Reclaim Your Heart." Somebody has underlined half of it.','A thick book on the history of Andalusia. The maps are the best part.'])),icon:'L'});
  const br=RM('Board room',1);fb(1,1.2,.75,br.d-2.4,'#6b4a33',br.cx,.37,br.cz);act({f:1,x:br.cx+1.4,z:br.cz,name:'Board room',verb:()=>'listen in on the meeting',fn:()=>say([['Uncle Faisal','...so the parking committee recommends a THIRD Jumu\u2019ah shift.'],['Aunty Samira','And who will stand in the lot in the rain? You?']]),icon:'i'});
  const io=RM("Imam's office",1);fb(1,1,.8,2,'#5b3b26',io.x0+1.6,.4,io.cz-.6);fb(1,3,1.8,.4,'#5b3b26',io.cx,.9,io.z0+.3);
  const adm=RM('Administration',1);fb(1,1,.8,1.8,'#d9d4c8',adm.x0+1.2,.4,adm.cz-1.3);fb(1,1,.8,1.8,'#d9d4c8',adm.x0+1.2,.4,adm.cz+1.6);
- const yl=RM('Youth lounge',1);fb(1,1.4,.9,.8,'#3a3a3a',yl.cx,.45,yl.cz);fb(1,yl.w-1,.8,1,'#7a3b2a',yl.cx,.4,yl.z0+.6);box(3,1.7,.1,'#111',yl.cx,2,yl.z1-.15,FG[1]);
- act({f:1,x:yl.cx+1.2,z:yl.cz+1,name:'Foosball',verb:()=>'play foosball',fn:()=>lock(3,'stand',()=>say([['Hamza',pick(['GOAL! The goalie spins every time, it\u2019s not fair.','Best of five. I\u2019m not letting it go.'])]])),icon:'Y'});
+ // balcony over the musalla: rows of chairs, open rail toward the qibla wall
+ {const bl=RM('Balcony',1);for(let r_=0;r_<2;r_++)for(let i=0;i<9;i++){const x=bl.x0+1.5+i*1.9,z=bl.z0+1.3+r_*1.6;box(.5,.06,.5,'#3d4a57',x,.46,z,FG[1]);box(.5,.5,.06,'#3d4a57',x,.72,z-.24,FG[1]);for(const [ax,az] of [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]])box(.03,.44,.03,'#777',x+ax,.22,z+az,FG[1])}
+  act({f:1,x:bl.cx,z:bl.z1-1.1,r:5,name:'Balcony',verb:()=>'look out over the musalla',fn:()=>say([['','The whole hall opens below: the rows, the mihrab, the long green carpet.']]),icon:'~',hide:1})}
  const cr=RM('Conference room',1);fb(1,1.4,.75,cr.d-2,'#6b4a33',cr.cx,.37,cr.cz);
  act({f:1,x:0,z:gz(782)-.9,r:3,name:'Gym gallery',verb:()=>'watch the pickup game',fn:()=>say([['','From up here the court looks tiny. Someone below sinks a three and the whole gallery cheers.']]),icon:'B'});
  act({f:1,x:gx(801)-1.1,z:2,r:2.6,name:'Atrium railing',verb:()=>'look down at the lobby',fn:()=>say([['','Down below, the front desk, a line at the shoe racks and kids sliding on their socks. The noise rises all the way up here.']]),icon:'~',hide:1});
@@ -505,7 +526,9 @@ function furnish(){
    for(let i=0;i<nc;i++)for(let j=0;j<nr;j++)fb(-1,1.1,.72,.8,'#d9d4c8',r.x0+1.6+i*2.6,.36,r.z0+2+j*2.4);
    if(r.w>r.d)box(.08,1.3,Math.min(3.6,r.d-1),'#fafafa',r.x1-.2,1.6,r.cz,FG[-1]);else box(Math.min(3.6,r.w-1),1.3,.08,'#fafafa',r.cx,1.6,r.z1-.2,FG[-1])}
  const ch=RM('Community hall',-1);
- for(let i=0;i<4;i++)fb(-1,1.4,.75,3.4,'#e9e2d0',ch.cx-.4,.37,ch.z0+2.8+i*4.6);
+ for(const cx_ of [ch.x0+2.4,ch.x0+5.6])for(let i=0;i<4;i++){const tz=ch.z0+2.6+i*4;const t=new T.Mesh(new T.CylinderGeometry(.9,.9,.05,20),M('#f4f1ea'));t.position.set(cx_,.76,tz);FG[-1].add(t);box(.1,.74,.1,'#555',cx_,.37,tz,FG[-1]);solC(-1,cx_,tz,.7,.7);
+   for(let k=0;k<6;k++){const a=k/6*6.283,x=cx_+Math.cos(a)*1.25,z=tz+Math.sin(a)*1.25;box(.42,.05,.42,'#8a2f3a',x,.46,z,FG[-1]);box(.42,.45,.05,'#8a2f3a',x+Math.cos(a)*.2,.7,z+Math.sin(a)*.2,FG[-1]).rotation.y=Math.PI/2-a}}
+ fb(-1,ch.w-3,.35,2.6,'#6b4a33',ch.cx,.175,ch.z1-1.6);fb(-1,.6,1.1,.5,'#5b3b26',ch.cx-2,.9,ch.z1-2.2,0);box(3.2,1.8,.08,'#fafafa',ch.cx,2.4,ch.z1-.2,FG[-1]);
  fb(-1,.9,.9,ch.d-3,'#c9b68f',ch.x1-.7,.45,ch.cz);for(let i=0;i<6;i++){const tray=new T.Mesh(new T.CylinderGeometry(.3,.3,.12,12),M(['#c0392b','#e2a33a','#7a5a3c','#2e8b57'][i%4]));tray.position.set(ch.x1-.7,.98,ch.z0+3+i*2.8);FG[-1].add(tray)}
  act({f:-1,x:ch.x1-2,z:ch.cz,r:2.2,name:'Community hall potluck',verb:()=>'grab a plate',fn:()=>say([['Aunty Nadia','Biryani, kabsa, jollof, mac and cheese. Take some of everything.'],['','Your plate is now structurally unsound. Alhamdulillah.']]),icon:'F'});
  const lc=RM('Classroom 6',-1);act({f:-1,x:lc.cx,z:lc.cz,r:2.6,name:'RHA classroom',verb:()=>'peek into class',fn:()=>say([['Sr. Huda','...and that is why we say Bismillah before we begin. Who can tell me another time we say it?'],['A kid','Before we eat!'],['Another kid','Before we shoot free throws!']]),icon:'R'});
@@ -591,7 +614,6 @@ function people(){
   const lb=RM('Library',1);npc({name:'Sr. Layla (library)',woman:1,proto:0,hijab:'#2f6656',x:lb.x1-.6,z:lb.cz+1,ry:-Math.PI/2,f:1,inn:1,lines:["Shh, it's the library. Seerah books are on the left, fiqh on the right.","We just got a new shelf of young adult books. Take one, bring it back."]});
   const adm=RM('Administration',1);npc({name:'Br. Kamal (office)',proto:2,shirt:'#3a5a86',kufi:null,thobe:0,x:adm.x0+2,z:adm.cz-1.3,ry:-Math.PI/2,f:1,inn:1,anim:'Sitting',lines:["Membership forms, marriage appointments, zakat questions: all of it comes through here.","Sorry, the board room is booked until three."]});
   const br=RM('Board room',1);for(let i=0;i<3;i++)npc({x:br.cx+(i%2?1:-1)*1.2,z:br.cz-2+i*2,ry:i%2?-Math.PI/2:Math.PI/2,f:1,inn:1,anim:'Sitting',name:i==0?'Uncle Faisal':null,proto:i,lines:UNC});
-  const yl=RM('Youth lounge',1);npc({name:'Hamza',proto:1,shirt:'#3a3a3a',kufi:null,thobe:0,x:yl.cx+1.6,z:yl.cz-.6,ry:-Math.PI/2,f:1,inn:1,lines:YOU});
   // lower level
   const ch=RM('Community hall',-1);npc({name:'Aunty Nadia',woman:1,proto:1,hijab:'#c9a64a',x:ch.x1-1.6,z:ch.cz-3,ry:Math.PI/2,f:-1,inn:1,lines:["Potluck tables go here. Biryani on the left, desserts far from the kids.","Did your mother send anything? No? Next time, beta."]});
   const c6=RM('Classroom 6',-1);npc({name:'Sr. Huda (RHA)',woman:1,proto:0,hijab:'#d9c6a2',x:c6.x1-1,z:c6.cz,ry:-Math.PI/2,f:-1,inn:1,lines:["Shh, class is in session! Radiant Hearts students, eyes up here.","We do Qur'an, Arabic and the regular subjects too. These kids work hard."]});
@@ -622,11 +644,11 @@ const SPOTS={main:[],gym:[],bal:[],up:[]};let imams=[];
 function congregation(){
   const mk=(area,list,rows,cols,x0,z0,dx,dz,o,f=0)=>{for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=x0+c*dx,z=z0+r*dz;
     const p=makePerson(Object.assign({},o||{}));p.g.position.set(x,0,z);p.g.rotation.y=0;p.g.visible=false;FG[f].add(p.g);CONG.push({p,area,last:''});list.push([x,z,f])}};
-  const mp=RM('Main prayer hall'),gy=RM('Gym'),um=RM('Upstairs musallah',1);
+  const mp=RM('Main prayer hall'),gy=RM('Gym'),um=RM('Old musalla',1);
   mk('main',SPOTS.main,4,22,mp.x0+1.8,mp.z1-2.7,(mp.w-3.6)/21,-1.25);
   mk('gym',SPOTS.gym,3,8,gy.x0+2.5,gy.z1-2.2,(gy.w-5)/7,-1.6);
   mk('bal',SPOTS.bal,2,12,mp.x0+3,mp.z0+3.3,(mp.w-6)/11,-1.25,{woman:1});
-  mk('up',SPOTS.up,2,6,um.x0+2,um.z1-2.4,(um.w-4)/5,-1.6,{},1);
+  mk('up',SPOTS.up,2,10,um.x0+2,um.z1-2.4,(um.w-4)/9,-1.5,{},1);
   for(const [x,z,f] of [[mp.cx,mp.z1-1.3,0],[gy.cx,gy.z1-1.1,0],[um.cx,um.z1-1.2,1]]){const p=makePerson({proto:2,thobe:1,thobeC:'#f1efe8',kufi:'#fff'});p.g.position.set(x,0,z);p.g.rotation.y=0;p.g.visible=false;FG[f].add(p.g);imams.push(p)}
 }
 // prayer schedule (minutes after midnight), Friday in December, Sterling VA
@@ -668,7 +690,7 @@ function fmtM(m){return fmt(m*60)}
 function save(){try{localStorage.setItem('adams-ow3',JSON.stringify(st))}catch(e){}}
 function roomAt(x,z,f){return ROOMS.find(r=>r.f==f&&x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1)}
 function zoneName(){const p=me.g.position;if(inside()){if(onStair){const c=CORES.find(c=>{const r=crect(c,c.a0,c.aE,c.cLo,c.cHi);return p.x>=r.x0&&p.x<=r.x1&&p.z>=r.z0&&p.z<=r.z1});return c?c.n:'Stairs'}
-  const r=roomAt(p.x,p.z,st.floor);return r?r.n:FLOORNAME[st.floor]+' hallway'}
+  const r=roomAt(p.x,p.z,st.floor);if(r)return r.n;if(st.floor==0){if(p.x>24.24)return 'Old lobby';if(p.x>16.7&&p.z<-5.4)return 'Main lobby'}return FLOORNAME[st.floor]+' hallway'}
   return zoneAt(p.x,p.z)||'ADAMS campus'}
 
 /* ================= ACTIVITY HANDLERS ================= */
@@ -811,6 +833,7 @@ function about(){
   $('guidePane').innerHTML=`<h3 class="big">About this map</h3>
   <p class="note">The grounds follow Loudoun County's public GIS, which is digitized from aerial imagery: the paved lots and every curbed island, the masjid and pavilion footprints, fences, sidewalks, the forest edge, the creek and its branches, neighbouring houses and 4-foot contours for the terrain. Parking stalls are laid out from the island positions, because striping is not in the county data. Trees and wildlife are species of the Loudoun piedmont in December: tulip poplar, oaks holding their brown leaves, red maple, sycamore along the creek, Virginia pine, eastern red cedar, American holly and dogwood; white-tailed deer, gray squirrels, crows, Canada geese, cardinals, mallards and a red-tailed hawk, with cottontails and a fox at dusk.</p>
   <p class="note">Inside, the main and lower levels follow the public ADAMS facility map, scaled so the gym is a full high-school court; the upper level is reconstructed from published descriptions. The building's two chamfered corners follow the county footprint. Prayers face the qibla, east-northeast. Times are representative, not official. People by Quaternius and cars by Kenney, both CC0. Unofficial fan project, not affiliated with the ADAMS Center.</p>
+  <p class="note">Levels: classrooms and the community hall downstairs; the musalla, gym, Qahwa Cafe, kitchen and both lobbies on the main level; offices, the library, the balcony over the musalla and the old musalla upstairs.</p>
   <p class="note">Ways in: the main entrance under the tall glass bay on the front lot, the old main entrance through the front wing, the accessible ramp from the back lot up to the terrace, and the basement school entrance off the sunken court. The main prayer hall runs almost the full width of the main level, as the ADAMS site and news coverage describe a large multipurpose hall; there is no dome, matching public listings.</p>
   <p class="note">Things to do outside: kick the soccer ball into the pop-up goal by the playground, pick up litter and bin it, take photos at the photo spots (or of the deer), skip stones and feed the ducks at the creek, make friends with the masjid cat by the dumpster corral, and hold the door for people at the main entrance.</p>
   <p><button class="tab" id="newg">Restart the day</button></p>`;
@@ -863,7 +886,7 @@ function step(){
     st.clock+=dt*SPEED;
     if(st.cup){st.cupT-=dt;if(st.cupT<=0)st.cup=null}
     const ev=curEvent(),key=ev?ev.n:'';
-    if(key&&key!=lastEvKey){lastEvKey=key;banner(ev.k=='jum'?"Jumu'ah":ev.n,ev.k=='jum'?`Khutbah at ${fmtM(ev.start)} · main prayer hall${ev.gym?', gym overflow':''}${ev.up?', upstairs':''}`:`Iqamah at ${fmtM(ev.start)} · main prayer hall`,4200);
+    if(key&&key!=lastEvKey){lastEvKey=key;
       say([['',ev.k=='jum'?'The hallways fill up. Uncles hurry from the lot, kids get shushed, rugs roll out across the gym.':'The adhan rises through the building: Allahu akbar, Allahu akbar.']])}
     if(!key)lastEvKey='';
     const ph=ev?eventPhase(ev):null;
@@ -917,12 +940,12 @@ function step(){
   if(me.cup)me.cup.visible=!!st.cup&&!praying&&!busyAct;
   wasInside=inside();
   const ins=inside(),fl=st.floor,dl=ins?Math.floor((p.y+.6)/LV):0;
-  ext.visible=!ins;for(const f of FLOORS){FG[f].visible=ins&&f<=dl;if(FG[f].userData.lv!==(f==dl)){FG[f].userData.lv=(f==dl);for(const l of FG[f].userData.labels)l.visible=f==dl}}
+  ext.visible=!ins;for(const f of FLOORS){FG[f].visible=ins&&(f<=dl||(f==1&&dl==0));if(FG[f].userData.lv!==(f==dl)){FG[f].userData.lv=(f==dl);for(const l of FG[f].userData.labels)l.visible=f==dl}}
   // first person: signs and labels right in front of your face would fill the screen, so close ones drop out
   if(ins&&FG[dl]){for(const l of FG[dl].userData.labels)if(l.parent===FG[dl])l.visible=!fpOn||Math.abs(l.position.x-cam.position.x)+Math.abs(l.position.z-cam.position.z)>6}
   indoorLight.intensity=ins?.35:0;indoorLight.position.set(p.x,p.y+3.4,p.z);
   // npc AI and animation (only near the player); name tags fade out when the camera is right on top of them
-  for(const n of NPCS)if(n.lab){const w=n.g.position;n.lab.visible=fpOn?false:(!n.inn||n.f==dl)&&Math.abs(w.x-cam.position.x)+Math.abs(w.z-cam.position.z)>4.5}
+  for(const n of NPCS)if(n.lab){const w=n.g.position;n.lab.visible=false&&(!n.inn||n.f==dl)&&Math.abs(w.x-cam.position.x)+Math.abs(w.z-cam.position.z)>4.5}
   for(const n of NPCS){const g=n.g;
     const wp=g.getWorldPosition(_a),near=Math.abs(wp.x-p.x)+Math.abs(wp.z-p.z)<70&&(n.inn?ins&&n.f<=dl:true);
     if(n.wander&&!n.talkT){const d=Math.hypot(n.tx-g.position.x,n.tz-g.position.z);
@@ -960,7 +983,7 @@ function step(){
   sun.position.set(p.x-30,p.y+70,p.z+40);sun.target.position.set(p.x,p.y,p.z);
   $('time').textContent=fmt(st.clock);
   const ce=curEvent();$('next').textContent=ce?`${ce.n} in progress`:'';
-  $('money').textContent='$'+st.money.toFixed(2);
+  {const mt='$'+st.money.toFixed(2),me_=$('money');if(me_.textContent!=mt){if(me_.dataset.i){me_.classList.add('on');clearTimeout(me_._t);me_._t=setTimeout(()=>me_.classList.remove('on'),3500)}me_.dataset.i=1;me_.textContent=mt}}
   $('status').textContent=[st.shoes?'':'Socks only',st.cup?st.cup:'',st.litter?'Trash bag: '+st.litter:'',st.photos?'Photos: '+st.photos:''].filter(Boolean).join(' · ');
   const sN=Math.floor(heat);$('stars').innerHTML=heat>.15?'<b>'+'\u2605'.repeat(sN)+'</b>'+'\u2606'.repeat(5-sN)+'<small>Aunty alert</small>':'';
   $('floorTag').textContent=ins?(onStair?'Stairs':FLOORNAME[fl]):'Outside';
@@ -996,8 +1019,7 @@ function boot(d){bootData=d&&d.clock!=null?d:null;
   if(!T.GLTFLoader||!T.SkeletonUtils||!T.BufferGeometryUtils){lp.textContent='Loading simple models\u2026';run();return}
   loadAssets(f=>{lp.textContent=`Loading people and cars\u2026 ${Math.round(f*100)}%`}).then(run,run)}
 $('play').addEventListener('click',()=>{if(!ready)return;apply({});$('start').classList.add('off');document.body.classList.remove('menu');playing=true;if(mom){mom.s=0;mom.v=0;mom.hold=5;mom.c.visible=true}
-  banner('ADAMS Sterling','Friday · Sugarland Rd · Sterling, VA',3400);
-  setTimeout(()=>say([['Mom','Call me when you want a ride home. Love you, habibi.'],['','No list today. Wander wherever you like: three floors, the lots, the pavilion, the woods down to the creek. '+(touch?'Tap Map':'M')+' opens the map.']]),1200)});
+  setTimeout(()=>say([['Mom','Call me when you want a ride home. Love you, habibi.']]),1200)});
 $('cont').addEventListener('click',()=>{if(!ready)return;apply(saved);$('start').classList.add('off');document.body.classList.remove('menu');playing=true});
 const go=()=>hot?.ready?hot.ready(boot):boot(hot?.data??null);
 Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]).then(go);

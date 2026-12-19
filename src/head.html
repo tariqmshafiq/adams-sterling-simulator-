@@ -25,26 +25,26 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #radar{width:100%;height:100%;display:block}
 #floorTag{position:fixed;left:18px;bottom:202px;width:178px;text-align:center;font-weight:800;font-size:13px}
 #hudR{position:fixed;top:14px;right:18px;text-align:right;pointer-events:none}
-#time{font-size:40px;line-height:1}
-#next{font-size:14px;font-weight:800;color:#bfe8c8}
-#money{font-size:32px;line-height:1.1;color:#6fd36f}
+#time{font-size:26px;line-height:1;opacity:.9}
+#next,#status,#stars,#mapHint{display:none!important}
+#money{font-size:26px;line-height:1.1;color:#6fd36f;opacity:0;transition:opacity .6s}#money.on{opacity:1}
 #status{font-size:13px;font-weight:800;margin-top:2px}
 #stars{font-size:26px;letter-spacing:2px;line-height:1.1;color:#555}
 #stars b{color:#fff;font-weight:400}
 #stars small{display:block;font-size:12px;font-weight:800;color:#ffb3b3}
-#help{position:fixed;left:18px;top:18px;max-width:340px;background:rgba(0,0,0,.78);border-radius:6px;padding:10px 14px;font-size:15px;font-weight:700;display:none}
+#help{position:fixed;left:18px;top:18px;max-width:340px;background:rgba(0,0,0,.6);border-radius:6px;padding:7px 12px;font-size:14px;font-weight:700;display:none}
 #help.on{display:block}
 #reticle{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 1.5px rgba(0,0,0,.6);display:none;pointer-events:none}
 #reticle.on{display:block}
 #help kbd{background:#fff;color:#000;border-radius:4px;padding:0 6px;font:800 13px Archivo,sans-serif}
-#zone{position:fixed;right:22px;bottom:48px;font-size:34px;color:#fff;opacity:0;transition:opacity .6s;text-align:right;pointer-events:none;font-style:italic}
+#zone{position:fixed;right:22px;bottom:22px;font-size:24px;color:#fff;opacity:0;transition:opacity .6s;text-align:right;pointer-events:none;font-style:italic}
 #zone.on{opacity:1}
 #subs{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);width:min(92vw,760px);text-align:center;font-size:21px;font-weight:700;line-height:1.3}
 #subs .w{color:var(--y)}
 #banner{position:fixed;left:0;right:0;top:28%;text-align:center;pointer-events:none;opacity:0;transition:opacity .5s}
 #banner.on{opacity:1}
-#banner .t{font-size:clamp(40px,8vw,78px);color:var(--y);line-height:1}
-#banner .s{font-size:clamp(18px,3.6vw,28px);margin-top:6px}
+#banner .t{font-size:clamp(26px,5vw,44px);color:var(--y);line-height:1}
+#banner .s{font-size:clamp(13px,2.4vw,18px);margin-top:6px}
 .lb{position:fixed;left:0;right:0;height:0;background:#000;transition:height .5s;pointer-events:none}
 #lbT{top:0}#lbB{bottom:0}
 body.cut .lb{height:9vh}
@@ -173,7 +173,7 @@ body.touch #subs{bottom:200px;top:auto;font-size:16px;width:min(92vw,560px)}
 </style>
 <div class="scr" id="start"><div class="card">
   <h1 class="big o">ADAMS Sterling<span>A Friday at the masjid</span></h1>
-  <p>No missions, no checklist. A Friday in December at the ADAMS Center in Sterling, with the grounds laid out from county aerial mapping: the lots and their islands, the pavilion, the playground, the fence line and the woods running down to the creek. Three floors inside, deer and geese outside. Go wherever you want.</p>
+  <p>Walk the ADAMS Center in Sterling on a Friday: the lots, the grounds and all three levels of the building.</p>
   <p id="load" class="keys">Loading people and cars&hellip;</p>
   <p class="keys kd">WASD to move, drag the mouse to look, Shift to run, E for action, F for the bike, M for the map. Inside the masjid you see through your own eyes.</p>
   <p class="keys kt">Left thumb moves, right thumb looks. Inside the masjid you see through your own eyes.</p>
