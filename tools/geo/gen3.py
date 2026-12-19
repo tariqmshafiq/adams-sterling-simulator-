@@ -80,6 +80,15 @@ pad(TERR,0.0,0.01)
 # the sunken school court and its ramp are cut out of the terrain mesh in the game and built as geometry
 inside=np.vectorize(lambda x,z: FPc.contains(Point(x,z)))(GX,GZ)
 H=np.where(inside,-0.2,H)
+# inside nodes next to the walls take the height of the ground just outside, so the grass meets the wall instead of dipping under it
+_out=~inside;_acc=np.zeros_like(H);_n=np.zeros_like(H)
+for dj in (-1,0,1):
+  for di in (-1,0,1):
+    if di==0 and dj==0:continue
+    sh=np.roll(np.roll(H,dj,0),di,1);so=np.roll(np.roll(_out,dj,0),di,1)
+    _acc+=np.where(so,sh,0);_n+=so
+_edge=inside&(_n>0)
+H=np.where(_edge,np.minimum(_acc/np.maximum(_n,1),0.0)-0.02,H)
 def hat(x,z):
   fx=(x-X0)/STEP;fz=(z-Z0)/STEP;ix=int(fx);iz=int(fz);tx=fx-ix;tz=fz-iz
   return (H[iz,ix]*(1-tx)+H[iz,ix+1]*tx)*(1-tz)+(H[iz+1,ix]*(1-tx)+H[iz+1,ix+1]*tx)*tz

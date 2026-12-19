@@ -18,7 +18,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="menu">
 <style>
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #radarW{position:fixed;left:18px;bottom:18px;width:178px;height:178px;border-radius:50%;border:4px solid #111;box-shadow:0 0 0 2px #444,0 6px 16px rgba(0,0,0,.5);overflow:hidden;background:#5d6b45}
@@ -34,6 +34,8 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #stars small{display:block;font-size:12px;font-weight:800;color:#ffb3b3}
 #help{position:fixed;left:18px;top:18px;max-width:340px;background:rgba(0,0,0,.78);border-radius:6px;padding:10px 14px;font-size:15px;font-weight:700;display:none}
 #help.on{display:block}
+#reticle{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 1.5px rgba(0,0,0,.6);display:none;pointer-events:none}
+#reticle.on{display:block}
 #help kbd{background:#fff;color:#000;border-radius:4px;padding:0 6px;font:800 13px Archivo,sans-serif}
 #zone{position:fixed;right:22px;bottom:48px;font-size:34px;color:#fff;opacity:0;transition:opacity .6s;text-align:right;pointer-events:none;font-style:italic}
 #zone.on{opacity:1}
@@ -51,7 +53,10 @@ body.cut .lb{height:9vh}
 #flash{position:fixed;inset:0;background:rgba(220,40,40,.32);opacity:0;pointer-events:none;transition:opacity .3s}
 #flash.on{opacity:1}
 #mapHint{position:fixed;right:18px;bottom:16px;font-size:13px;font-weight:800;opacity:.85}
+#mapHint kbd,#help kbd{text-shadow:none}
 #mapHint kbd{background:#fff;color:#000;border-radius:4px;padding:0 6px}
+body.menu #radarW,body.menu #floorTag,body.menu #hudR,body.menu #ctrl,body.menu #mapHint,body.menu #help,body.menu #zone,body.menu #subs,body.menu #reticle,body.menu #banner{visibility:hidden}
+.kt{display:none}body.touch .kt{display:block}body.touch .kd{display:none}
 #ctrl{display:none}
 #pad{position:fixed;left:0;bottom:0;width:45%;height:55%}
 #knob{position:fixed;width:120px;height:120px;border-radius:50%;border:3px solid rgba(255,255,255,.55);display:none;pointer-events:none}
@@ -60,15 +65,16 @@ body.cut .lb{height:9vh}
 #bAct{right:22px;bottom:96px;width:80px;height:80px;background:rgba(245,197,24,.92);color:#000;font-size:13px}
 #bRun{right:112px;bottom:30px;width:66px;height:66px}
 #bBike{right:22px;bottom:16px;width:62px;height:62px}
-#bMap{right:18px;top:190px;width:58px;height:58px;border-radius:12px}
+#bMap{right:18px;top:112px;width:58px;height:50px;border-radius:12px}
 body.touch #ctrl{display:block}
 body.touch #mapHint{display:none}
 body.touch #radarW{left:10px;top:10px;bottom:auto;width:118px;height:118px}
 body.touch #floorTag{left:10px;top:132px;bottom:auto;width:118px;font-size:11px}
 body.touch #help{left:138px;top:10px;max-width:calc(100vw - 290px);font-size:13px;padding:8px 10px}
 body.touch #time{font-size:28px}body.touch #money{font-size:22px}body.touch #stars{font-size:20px}body.touch #next{font-size:12px}
-body.touch #zone{bottom:auto;top:250px;font-size:22px}
-body.touch #subs{bottom:auto;top:50%;font-size:16px}
+body.touch #zone{bottom:auto;top:12px;right:auto;left:50%;transform:translateX(-50%);font-size:22px;text-align:center;white-space:nowrap}
+body.touch #subs{bottom:200px;top:auto;font-size:16px;width:min(92vw,560px)}
+@media (orientation:landscape){body.touch #subs{bottom:12px;left:16px;transform:none;width:calc(100vw - 230px);font-size:15px}body.touch #help{max-width:calc(100vw - 330px)}}
 #menu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);background:rgba(10,10,10,.94);border:3px solid var(--y);border-radius:10px;padding:14px;display:none}
 #menu.on{display:block}
 #menu h3{margin:0 0 4px;color:var(--y);font-size:30px;font-weight:400}
@@ -87,6 +93,7 @@ body.touch #subs{bottom:auto;top:50%;font-size:16px}
   <div id="stars" class="o"></div>
 </div>
 <div id="help"></div>
+<div id="reticle"></div>
 <div id="zone" class="big o"></div>
 <div id="subs" class="o"></div>
 <div id="banner"><div class="t big o"></div><div class="s big o"></div></div>
@@ -103,7 +110,7 @@ body.touch #subs{bottom:auto;top:50%;font-size:16px}
 </div>
 
 <style>
-#pause{position:fixed;inset:0;background:rgba(8,10,12,.95);display:none;flex-direction:column}
+#pause{position:fixed;inset:0;background:#0b0d0f;display:none;flex-direction:column}
 #pause.on{display:flex}
 #ptop{display:flex;gap:6px;align-items:center;padding:10px 12px;flex-wrap:wrap;border-bottom:2px solid #333}
 #ptop h2{margin:0 12px 0 4px;font-size:28px;color:var(--y);font-weight:400}
@@ -144,7 +151,7 @@ body.touch #subs{bottom:auto;top:50%;font-size:16px}
         <canvas id="map"></canvas>
         <div id="floors"></div>
         <div id="zoomBtns"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zme" aria-label="Center on me">&#9678;</button></div>
-        <div id="mapTip">Drag to pan. Tap a spot or a place to set a waypoint. North is up; the picture is an overhead render of the grounds as the county maps them.</div>
+        <div id="mapTip">Drag to pan · tap to set a waypoint</div>
       </div>
       <div id="legend"></div>
     </div>
@@ -168,7 +175,8 @@ body.touch #subs{bottom:auto;top:50%;font-size:16px}
   <h1 class="big o">ADAMS Sterling<span>A Friday at the masjid</span></h1>
   <p>No missions, no checklist. A Friday in December at the ADAMS Center in Sterling, with the grounds laid out from county aerial mapping: the lots and their islands, the pavilion, the playground, the fence line and the woods running down to the creek. Three floors inside, deer and geese outside. Go wherever you want.</p>
   <p id="load" class="keys">Loading people and cars&hellip;</p>
-  <p class="keys">WASD to move, drag the mouse to look, Shift to run, E for action, F for the bike, M for the map. On a phone: left thumb moves, right thumb looks.</p>
+  <p class="keys kd">WASD to move, drag the mouse to look, Shift to run, E for action, F for the bike, M for the map. Inside the masjid you see through your own eyes.</p>
+  <p class="keys kt">Left thumb moves, right thumb looks. Inside the masjid you see through your own eyes.</p>
   <button class="go big" id="play">Start the day</button><button class="go alt big" id="cont" hidden>Continue</button>
   <p class="fine">Unofficial fan game. Not made by, affiliated with or endorsed by the ADAMS Center. Rooms follow the public ADAMS facility map; the grounds follow Loudoun County GIS mapping of the site. All characters are fictional. People: Quaternius (CC0). Cars: Kenney (CC0).</p>
 </div></div>
